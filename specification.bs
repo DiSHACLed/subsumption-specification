@@ -6,8 +6,8 @@ Status: LD
 Markup Shorthands: markdown yes
 URL: https://dishacled.github.io/discovery-specification/
 Repository: https://github.com/DiSHACLed/discovery-specification/
-Editor: Julián Rojas, https://julianrojas.org/
-Abstract: This specification defines an algorithm and the logical processes for a client application to discover a (set of) dataset(s) and/or data service(s) from one or more DCAT-AP data catalogs, based on a given input SHACL shape or SPARQL query.
+Editor: Julián Rojas, Ghent University - imec http://idlab.ugent.be/, julianandres.roajsmelendez@ugent.be
+Abstract: This specification defines an algorithm and the logical processes for a client application to discover a (set of) RDF dataset(s) and/or data service(s) from one or more DCAT-AP data catalogs, based on a given input SHACL shape or SPARQL query.
 </pre>
 
 # Algorithm specification # {#algorithm}
