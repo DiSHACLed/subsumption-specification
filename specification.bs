@@ -10,6 +10,21 @@ Editor: Julián Rojas, Ghent University - imec http://idlab.ugent.be/, julianand
 Abstract: This specification defines an algorithm and the logical processes for a client application to discover a (set of) RDF dataset(s) and/or data service(s) from one or more DCAT-AP data catalogs, based on a given input SHACL shape or SPARQL query.
 </pre>
 
+<link rel="stylesheet" href="https://fred-wang.github.io/MathFonts/LatinModern/mathfonts.css" />
+
 # Algorithm specification # {#algorithm}
 
-TODO
+This section defines a <dfn>query-shape subsumption algorithm</dfn> that aims to determine the <i>relevance</i> of an RDF resource
+based on a given set of formal constraints, expressed in the form of a SHACL shape or a SPARQL query,
+and considering a set of associated SHACL shapes to which the RDF resource conforms to.
+The algorithm decomposes queries and shapes into its constituent [=graph star pattern=] 
+and proceeds to compare them in search of logical overlaps that indicate relevance relations 
+among the input query/shape and the set of shapes related to catalog resources.  
+
+First, a set of preliminary concepts are defined, followed by a description of the logical steps taken by the algorithm.
+
+## Preliminaries ## {#algorithm-preliminaries}
+
+The algorithm operation is specified upon the following concepts:
+
+- <dfn>triple pattern</dfn>: a triple pattern <math>tp</math> is a tuple <math>( <math><msub><mi>s</mi><mn>tp</mn></msub></math>, <math><msub><mi>p</mi><mn>tp</mn></msub></math>, <math><msub><mi>o</mi><mn>tp</mn></msub></math> )</math>
