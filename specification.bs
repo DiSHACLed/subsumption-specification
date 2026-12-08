@@ -13,12 +13,12 @@ Abstract: This specification defines subsumption relations between formal descri
 
 <pre class='biblio'>
 {
-    "DISHACLED-DISCOVERY": {
+    "DISHACLED-SHAPE-ANNOTATION": {
     "authors": [
         "Julián Rojas"
     ],
-    "href": "https://dishacled.github.io/discovery-specification/",
-    "title": "DiSHACLed Dataset and Data Service Discovery",
+    "href": "https://dishacled.github.io/dcat-shape-annotation-specification/",
+    "title": "DiSHACLed DCAT Shape Annotation",
     "status": "LD"
   }
 }
@@ -85,8 +85,8 @@ described data is published or found.
 It currently defines one relation, *query-shape subsumption* ([[#algorithm]]): to what degree the SHACL shapes that describe
 an RDF [=resource=] cover a given SHACL shape or SPARQL query. The result is a graded [=subsumption result=]
 ([[#subsumption-result]]) rather than a Boolean one.
-The DiSHACLed discovery specification [[DISHACLED-DISCOVERY]] uses this relation to rank the datasets and data services
-of DCAT-AP catalogs against a user's constraints.
+The DiSHACLed DCAT shape annotation specification [[DISHACLED-SHAPE-ANNOTATION]] outlines how a client uses this relation
+to discover the datasets and data services of DCAT-AP catalogs that are relevant to a user's constraints.
 
 Issue: Further subsumption relations, such as subsumption between SHACL shapes, are to be specified here as well,
 and to be supported by the implementation.
@@ -132,9 +132,9 @@ Within this document, the following namespace prefix bindings are used:
 
 - <dfn>Shape</dfn> refers to a [[!SHACL]] `sh:NodeShape` that formally describes constraints over RDF data.
 - <dfn>Resource</dfn> refers to a source of RDF data, such as an RDF dataset or a data service, whose content is described
-    by one or more [=shapes=], its [=resource shapes=]. In [[DISHACLED-DISCOVERY]], resources are the DCAT datasets,
+    by one or more [=shapes=], its [=resource shapes=]. In [[DISHACLED-SHAPE-ANNOTATION]], resources are the DCAT datasets,
     distributions, and data services listed in a catalog.
-- <dfn>Client</dfn> refers to an application that implements the [[#algorithm]], such as a discovery client [[DISHACLED-DISCOVERY]].
+- <dfn>Client</dfn> refers to an application that implements the [[#algorithm]], such as a discovery client [[DISHACLED-SHAPE-ANNOTATION]].
 
 # Query-shape subsumption algorithm # {#algorithm}
 
@@ -156,7 +156,7 @@ The algorithm accepts the following inputs:
     - an <dfn>input shape</dfn>: a user-provided SHACL shape defining the constraints to assess; or
     - an <dfn>input query</dfn>: a user-provided SPARQL query defining the constraints to assess;
 2. the <dfn export>resource shapes</dfn>: the SHACL shapes that describe the candidate [=resource=] and decide its result.
-    The [=client=] determines this set, which can be empty: [[DISHACLED-DISCOVERY]], for instance, uses the shapes that a
+    The [=client=] determines this set, which can be empty: [[DISHACLED-SHAPE-ANNOTATION]], for instance, uses the shapes that a
     catalog associates with the resource and that remain after role-based filtering; and
 3. the <dfn export>available shapes</dfn>: the shapes in which the `sh:node` references of the resource shapes, direct or
     transitive, are resolved. They include the resource shapes, and may include shapes that are not resource shapes,
@@ -625,7 +625,7 @@ This specification departs from [[TRAVELING-WITH-A-MAP]] in two respects:
 **Open shapes are graded instead of being treated as unconstrained.** [[TRAVELING-WITH-A-MAP]] translates an open shape into a query
 over the entire knowledge graph, on the grounds that such a shape imposes only the minimal constraints its data must satisfy;
 subsumption by an open shape is consequently always satisfied. That treatment is appropriate for link pruning, where the only
-question is whether a resource may be skipped. Discovery [[DISHACLED-DISCOVERY]] instead has to rank resources that cannot be excluded, so this
+question is whether a resource may be skipped. Discovery instead has to rank resources that cannot be excluded, so this
 specification distinguishes degrees of partial evidence over open shapes: [=aligned=] when some of the input is positively
 covered, and [=weakly rejected=] when none of it is but the shape does not exclude it either. The complete scale is defined in
 [[#subsumption-result]]. Only [=rejected=] carries the exclusion force of the Boolean relation.
@@ -808,12 +808,10 @@ The relevance ordering is:
 For an input containing multiple star patterns, the aggregate result must be the lowest result in this ordering among all
 per-star-pattern results.
 
-How a [=client=] uses these results, for instance to order or to filter resources, is defined by the application of the
-algorithm; [[DISHACLED-DISCOVERY]] defines it for discovery over DCAT-AP catalogs. Such applications can rely on the
-following guarantees.
-
-<dfn export>Rejection guarantee</dfn>: a [=rejected=] resource could not have satisfied the input constraints, so excluding
-it does not discard a relevant resource: [=rejected=] is assigned only when every [=resource shape=] that [=describes=] the star
+A [=client=] should order returned resources by this aggregate result. Resources with equal
+aggregate results may be ordered using application-specific criteria. A client may omit [=rejected=] resources from the returned
+subset, but must preserve their classification when they are included. Omitting them does not discard a resource that could have
+satisfied the input constraints, by the following <dfn export>rejection guarantee</dfn>: [=rejected=] is assigned only when every [=resource shape=] that [=describes=] the star
 pattern is closed or yields a [=negative contradiction=], and in both cases the shape positively establishes that no
 conforming node satisfies the star pattern: a required property is absent, or the property of a [=negated triple pattern=]
 is present. A shape with [=shape targets=] only describes a star pattern whose matching nodes are all its focus nodes, so its
@@ -821,8 +819,7 @@ constraints do apply to them.
 An open shape reached only through
 `sh:node` therefore prevents [=rejected=] just as an open [=resource shape=] does, unless it yields a
 [=negative contradiction=].
-
-A [=weakly rejected=] resource carries no such guarantee, because an open shape that simply does not
+A client must not omit resources classified [=weakly rejected=] on the same grounds, because an open shape that simply does not
 declare a property is not evidence that the property is absent.
 
 The per-star-pattern details and visit indications are supporting evidence rather than additional relevance degrees. In particular,
