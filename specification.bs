@@ -4,10 +4,27 @@ Shortname: DiSHACLed-Discovery
 Level: 1
 Status: LD
 Markup Shorthands: markdown yes
+Default Biblio Status: snapshot
 URL: https://dishacled.github.io/discovery-specification/
 Repository: https://github.com/DiSHACLed/discovery-specification/
-Editor: Julián Rojas, Ghent University - imec http://idlab.ugent.be/, julianandres.roajsmelendez@ugent.be
+Editor: Julián Rojas, Ghent University - imec http://idlab.ugent.be/, julianandres.rojasmelendez@ugent.be
 Abstract: This specification defines an algorithm and the logical processes for a client application to discover a (set of) RDF dataset(s) and/or data service(s) from one or more DCAT-AP data catalogs, based on a given input SHACL shape or SPARQL query.
+</pre>
+
+<pre class='biblio'>
+{
+    "SHEX-PRIMER": {
+    "authors": [
+        "Eric Prud'hommeaux",
+        "Iovka Boneva",
+        "Jose Emilio Labra Gayo",
+        "Gregg Kellogg"
+    ],
+    "href": "https://shex.io/shex-primer/",
+    "title": "Shape Expressions (ShEx) 2.1 Primer",
+    "date": "June 2019"
+  }
+}
 </pre>
 
 <pre class='biblio'>
@@ -25,54 +42,712 @@ Abstract: This specification defines an algorithm and the logical processes for 
 }
 </pre>
 
+<pre class='biblio'>
+{
+        "TRAVELING-WITH-A-MAP": {
+        "authors": [
+                "Bryan-Elliott Tam",
+                "Joachim Van Herwegen",
+                "Pieter Colpaert",
+                "Ruben Verborgh",
+                "Ruben Taelman"
+        ],
+        "href": "https://www.semantic-web-journal.net/content/traveling-map-reducing-search-space-link-traversal-queries-using-rdf-shapes-0",
+        "title": "Traveling with a Map: Reducing the Search Space of Link Traversal Queries Using RDF Shapes",
+        "date": "2026"
+    }
+}
+</pre>
+
 <link rel="stylesheet" href="https://fred-wang.github.io/MathFonts/LatinModern/mathfonts.css" />
 
 # Algorithm specification # {#algorithm}
 
-This section defines a <dfn>query-shape subsumption algorithm</dfn> that aims to determine the <i>relevance</i> of an RDF resource
-based on a given set of formal constraints, expressed in the form of a SHACL shape or a SPARQL query,
-and considering a set of associated SHACL shapes to which the RDF resource conforms to.
-The algorithm decomposes queries and shapes into its constituent [=graph star pattern=] 
-and proceeds to compare them in search of logical overlaps that indicate relevance relations 
-among the input query/shape and the set of shapes related to catalog resources.  
+This section defines a <dfn>query-shape subsumption algorithm</dfn> that aims to determine the <i>relevance</i> 
+of an RDF [=resource=], described by a set of [=resource shapes=], 
+towards a given set of formal constraints, expressed in the form of an [=input SHACL shape=] or an [=input SPARQL query=].
+The algorithm decomposes the given input constraints into [=star patterns=] and compares each pattern with the
+constraints expressed by the resource shapes. The result is expressed in the form of a qualified degree
+that indicates whether the resource shapes contain, partially align with, or reject the input constraints ([[#discovery-result]]).
 
-First, a set of preliminary concepts are defined, followed by a description of the logical steps taken by the algorithm.
+First, the inputs of the algorithm and the way it handles each kind of input are described,
+followed by a set of preliminary concepts and the logical steps taken by the algorithm.
+
+## Inputs ## {#algorithm-inputs}
+
+The algorithm accepts the following inputs:
+
+1. exactly one of
+    - an <dfn>input shape</dfn>: the user-provided SHACL shape defining the discovery constraints; or
+    - an <dfn>input query</dfn>: the user-provided SPARQL query defining the discovery constraints; and
+2. the <dfn>resource shapes</dfn>: the SHACL shapes extracted for a candidate RDF [=resource=] in [[#extract-shapes]] that
+    remain after role-based filtering, as determined in [[#resource-relevance]]. Role-based filtering can leave none.
+
+The algorithm evaluates both kinds of input in the same way. Its first step ([[#algorithm-steps]], brings either
+of them into a common form, the [=normalized input=] defined in [[#algorithm-preliminaries]], 
+which consists of [=triple patterns=] grouped into [=star patterns=] 
+that are linked by [=star-pattern dependencies=], together with the optional patterns,
+alternative branches, filters, [=negated triple patterns=], and value restrictions that qualify them.
+
+- An [=input query=] is parsed, and its triple patterns are used as written.
+- An [=input shape=] is first represented as a [=normalized shape=] and then translated by the
+    [=input-shape translation=]. Each node shape, that is, the input shape and every shape it reaches through `sh:node`,
+    becomes a star pattern about its focus node, and each of its property constraints a triple pattern of that star
+    pattern.
+
+From then on, the algorithm no longer distinguishes the two kinds of input. The definitions in [[#algorithm-preliminaries]]
+are therefore stated over a normalized input <math><mi>Q</mi></math>, whichever form the input was given in. The [=resource shapes=], by contrast, are never translated: the algorithm compares the normalized input with
+each of them as a [=normalized shape=]. The direction of that comparison is fixed: the input is the source and the resource
+shapes are the candidates. An implementation must not reverse this orientation, since containment means that a
+resource shape covers the constraints expressed by the input.
+
+<div class=example>
+An [=input shape=] asking for places with a latitude, an optional name, and an address with a postal code.
+```turtle
+ex:InputPlaceShape a sh:NodeShape;
+    sh:property [
+        sh:path ex:latitude;
+        sh:datatype xsd:decimal;
+        sh:minCount 1;
+    ], [
+        sh:path ex:name;
+    ], [
+        sh:path ex:address;
+        sh:node ex:InputAddressShape;
+        sh:minCount 1;
+    ].
+
+ex:InputAddressShape a sh:NodeShape;
+    sh:property [
+        sh:path ex:postalCode;
+        sh:minCount 1;
+    ].
+```
+Its [=normalized input=] is the same, up to variable names, as that of the following [=input query=], where `?place` and
+`?address` stand for the focus nodes of `ex:InputPlaceShape` and `ex:InputAddressShape`.
+```sparql
+SELECT * WHERE {
+    ?place ex:latitude ?latitude;
+        ex:address ?address.
+    OPTIONAL { 
+        ?place ex:name ?name. 
+    }
+    ?address ex:postalCode ?postalCode.
+    FILTER(datatype(?latitude) = xsd:decimal)
+}
+```
+Both yield two [=star patterns=], about `?place` and `?address`, linked by a [=star-pattern dependency=] through
+`ex:address`. The triple pattern on `ex:name` is optional, because its constraint has no `sh:minCount`, and the
+`sh:datatype` facet becomes the filter on `?latitude`.
+</div>
 
 ## Preliminaries ## {#algorithm-preliminaries}
 
-The algorithm operation is specified upon the following concepts:
+Let <math><mi>I</mi></math>, <math><mi>B</mi></math>, <math><mi>L</mi></math>, and <math><mi>V</mi></math> denote the mutually disjoint
+sets of IRIs, blank nodes, literals, and variables, respectively. The algorithm is specified using the following concepts, adapted from the formalization of query-shape subsumption in
+[[TRAVELING-WITH-A-MAP]]:
 
-- <dfn>triple pattern</dfn>: a triple pattern <math><mi>tp</mi></math> is a tuple <math><mtext>( </mtext><msub><mi>s</mi><mn>tp</mn></msub><mtext>, </mtext><msub><mi>p</mi><mn>tp</mn></msub><mtext>, </mtext><msub><mi>o</mi><mn>tp</mn></msub><mtext> )</mtext></math> 
-    where: 
-    - <math><msub><mi>s</mi><mn>tp</mn></msub></math> is the set of all subjects (name nodes <math><mi>I</mi></math>, blank nodes <math><mi>B</mi></math> and variables <math><mi>V</mi></math>), 
-    - <math><msub><mi>p</mi><mn>tp</mn></msub></math> is the set of all predicates (named nodes <math><mi>I</mi></math> and variables <math><mi>V</mi></math>) and 
-    - <math><msub><mi>o</mi><mn>tp</mn></msub></math> is the set of all objects (named nodes <math><mi>I</mi></math>, blank nodes <math><mi>B</mi></math>, literals <math><mi>L</mi></math> and variables <math><mi>V</mi></math>).
-- <dfn>star pattern</dfn> [[STAR-PATTERNS]]: given a SPARQL query <math><mi>Q</mi></math>, a star pattern <math><msub><mi>Q</mi><mn>sp</mn></msub></math> is a set of [=triple patterns=] <math><mi>tp</mi></math> of <math><mi>Q</mi></math>, 
-    all sharing the same subject.
+- <dfn>triple pattern</dfn>: a tuple <math><mi>tp</mi><mo>=</mo><mrow><mo stretchy="false">(</mo><msub><mi>s</mi><mi>tp</mi></msub><mo>,</mo><msub><mi>p</mi><mi>tp</mi></msub><mo>,</mo><msub><mi>o</mi><mi>tp</mi></msub><mo stretchy="false">)</mo></mrow></math> in <math><mrow><mo stretchy="false">(</mo><mi>I</mi><mo>∪</mo><mi>B</mi><mo>∪</mo><mi>V</mi><mo stretchy="false">)</mo></mrow><mo>×</mo><mrow><mo stretchy="false">(</mo><mi>I</mi><mo>∪</mo><mi>V</mi><mo stretchy="false">)</mo></mrow><mo>×</mo><mrow><mo stretchy="false">(</mo><mi>I</mi><mo>∪</mo><mi>B</mi><mo>∪</mo><mi>L</mi><mo>∪</mo><mi>V</mi><mo stretchy="false">)</mo></mrow></math>. 
+    <math><mi>S</mi><mrow><mo stretchy="false">(</mo><mi>tp</mi><mo stretchy="false">)</mo></mrow></math>
+    and <math><mi>O</mi><mrow><mo stretchy="false">(</mo><mi>tp</mi><mo stretchy="false">)</mo></mrow></math> denote its subject and object; <math><mi>O</mi></math> is undefined
+    when the object is a literal, as it can't lead to further nested star patterns.
+- <dfn>star pattern</dfn> [[STAR-PATTERNS]]: for a [=normalized input=] <math><mi>Q</mi></math> and a subject <math><mi>x</mi><mo>∈</mo><mi>I</mi><mo>∪</mo><mi>B</mi><mo>∪</mo><mi>V</mi></math>, <math><msub><mi>SP</mi><mi>Q</mi></msub><mrow><mo stretchy="false">(</mo><mi>x</mi><mo stretchy="false">)</mo></mrow><mo>=</mo><mrow><mo stretchy="false">{</mo><mi>tp</mi><mo>∈</mo><msub><mi>P</mi><mi>Q</mi></msub><mo>|</mo><mi>S</mi><mrow><mo stretchy="false">(</mo><mi>tp</mi><mo stretchy="false">)</mo></mrow><mo>=</mo><mi>x</mi><mo>,</mo><msub><mi>p</mi><mi>tp</mi></msub><mo>∉</mo><mi>V</mi><mo stretchy="false">}</mo></mrow></math>.
+    In other words, a star pattern is the set of [=triple patterns=] of the body of <math><mi>Q</mi></math> sharing subject <math><mi>x</mi></math>, leaving out [=unrestricted triple patterns=], whose predicate is a variable. For a union <math><mi>u</mi><mo>∈</mo><msub><mi>U</mi><mi>Q</mi></msub></math>, the star patterns <math><msub><mi>SP</mi><mi>q</mi></msub><mrow><mo stretchy="false">(</mo><mi>x</mi><mo stretchy="false">)</mo></mrow></math> of its branches <math><mi>q</mi><mo>∈</mo><mi>u</mi></math> are the <dfn lt="branch star pattern">branch star patterns</dfn> of <math><mi>x</mi></math> in <math><mi>u</mi></math>.
+
+    The star patterns of <math><mi>Q</mi></math> are <math><msub><mi>SP</mi><mi>Q</mi></msub><mrow><mo stretchy="false">(</mo><mi>x</mi><mo stretchy="false">)</mo></mrow></math> for every subject <math><mi>x</mi></math> of a
+    triple pattern of <math><msub><mi>P</mi><mi>Q</mi></msub></math> that is not unrestricted, and for every subject <math><mi>x</mi></math> that has a
+    non-empty branch star pattern in each branch of some union of <math><mi>Q</mi></math>, in which case <math><msub><mi>SP</mi><mi>Q</mi></msub><mrow><mo stretchy="false">(</mo><mi>x</mi><mo stretchy="false">)</mo></mrow></math> can be empty. A subject that occurs in only some branches of a union is not a star pattern of <math><mi>Q</mi></math> on its own, because a solution through another branch need not bind it.
     <div class=example>
     Example of a [=star pattern=] defined as part of a SPARQL query.
     ```sparql
     SELECT * WHERE {
-        ?subject a ex:Entity;  #---
-            ex:pred1 ?obj1;    #  | start pattern 
-            ex:pred2 ?obj2.    #---
+        ?subject a ex:Entity;  #--|
+            ex:pred1 ?obj1;    #  | star pattern
+            ex:pred2 ?obj2.    #--|
     }
     ```
     </div>
-- <dfn>graph star pattern</dfn>: given a SPARQL query <math><mi>Q</mi></math>, a graph star pattern <math><msub><mi>Q</mi><mn>gsp</mn></msub></math> 
-    is the union of a root [=star pattern=] <math><msub><mi>Q</mi><mn>spr</mn></msub></math> and all the star patterns having as a subject,
-    an object of a [=triple pattern=] belonging to <math><msub><mi>Q</mi><mn>spr</mn></msub></math>.
+- <dfn export>graph star pattern</dfn>: for a [=normalized input=] <math><mi>Q</mi></math> and a root <math><mi>r</mi><mo>∈</mo><mi>I</mi><mo>∪</mo><mi>B</mi><mo>∪</mo><mi>V</mi></math>
+    with <math><msub><mi>SP</mi><mi>Q</mi></msub><mrow><mo stretchy="false">(</mo><mi>r</mi><mo stretchy="false">)</mo></mrow><mo>≠</mo><mi>∅</mi></math>,
+    the graph star pattern <math><msub><mi>GSP</mi><mi>Q</mi></msub><mrow><mo stretchy="false">(</mo><mi>r</mi><mo stretchy="false">)</mo></mrow></math> is the least set <math><mi>G</mi></math> such that
+    (i) <math><msub><mi>SP</mi><mi>Q</mi></msub><mrow><mo stretchy="false">(</mo><mi>r</mi><mo stretchy="false">)</mo></mrow><mo>∈</mo><mi>G</mi></math>, and 
+    (ii) <math><msub><mi>SP</mi><mi>Q</mi></msub><mrow><mo stretchy="false">(</mo><mi>O</mi><mrow><mo stretchy="false">(</mo><mi>tp</mi><mo stretchy="false">)</mo></mrow><mo stretchy="false">)</mo></mrow><mo>∈</mo><mi>G</mi></math>
+    for every triple pattern <math><mi>tp</mi></math> in a star pattern of <math><mi>G</mi></math> such that <math><mi>O</mi><mrow><mo stretchy="false">(</mo><mi>tp</mi><mo stretchy="false">)</mo></mrow></math> is defined
+    and <math><msub><mi>SP</mi><mi>Q</mi></msub><mrow><mo stretchy="false">(</mo><mi>O</mi><mrow><mo stretchy="false">(</mo><mi>tp</mi><mo stretchy="false">)</mo></mrow><mo stretchy="false">)</mo></mrow><mo>≠</mo><mi>∅</mi></math>.
+    
+    For each such <math><mi>tp</mi></math>, the pair <math><mrow><mo stretchy="false">(</mo><mi>tp</mi><mo>,</mo><msub><mi>SP</mi><mi>Q</mi></msub><mrow><mo stretchy="false">(</mo><mi>O</mi><mrow><mo stretchy="false">(</mo><mi>tp</mi><mo stretchy="false">)</mo></mrow><mo stretchy="false">)</mo></mrow><mo stretchy="false">)</mo></mrow></math>
+    is a <dfn>star-pattern dependency</dfn>.
+    
+    In other words, a graph star pattern contains a designated root [=star pattern=] and, recursively, every star pattern
+    whose subject is the non-literal object of a triple pattern in a star pattern already in the set. 
+    This transitive definition includes dependencies at arbitrary depth, not only direct children of the root. A triple
+    pattern of a [=branch star pattern=] has a star-pattern dependency on the star pattern of its object in the same way.
     <div class=example>
-    Example of a [=star pattern=] defined as part of a SPARQL query.
+    Example of a [=graph star pattern=] defined as part of a SPARQL query.
     ```sparql
     SELECT * WHERE {
-        ?subject a ex:Entity;  #----------------------
-            ex:pred1 ?obj1;    #  | start pattern    |
-            ex:pred2 ?obj2.    #---                  |
-                               #                     | graph star pattern
-        ?obj1 ?p1 ?o1.         #                     |
-                               #                     |
-        ?obj2 ?p2 ?o2.         # ---------------------
+        ?subject a ex:Entity;  #--|-------------------|
+            ex:pred1 ?obj1;    #  | root star pattern |
+            ex:pred2 ?obj2.    #--|                   |
+                               #                      |
+        ?obj1 a ex:SubEntity;  #--|                   |
+            ex:pred3 ?obj3;    #  | star pattern      | graph star pattern
+            ex:pred4 ?obj4.    #--|                   |
+                               #                      |
+        ?obj3 a ex:SubEntity2; #--|                   |
+            ex:pred5 ?obj5;    #  | star pattern      |
+            ex:pred6 ?obj6.    #--|-------------------|
     }
     ```
     </div>
+- <dfn>normalized input</dfn>: a tuple <math><mi>Q</mi><mo>=</mo><mrow><mo stretchy="false">(</mo><msub><mi>P</mi><mi>Q</mi></msub><mo>,</mo><msub><mi>R</mi><mi>Q</mi></msub><mo>,</mo><msub><mi>U</mi><mi>Q</mi></msub><mo>,</mo><msub><mi>Φ</mi><mi>Q</mi></msub><mo>,</mo><msub><mi>X</mi><mi>Q</mi></msub><mo>,</mo><msub><mi>ν</mi><mi>Q</mi></msub><mo stretchy="false">)</mo></mrow></math>
+    that represents the constraints of the input, whether it was given as an [=input query=] or obtained from an
+    [=input shape=], where:
+
+    - its body is a finite set <math><msub><mi>P</mi><mi>Q</mi></msub></math> of [=triple patterns=];
+    - its required triple patterns form the set <math><msub><mi>R</mi><mi>Q</mi></msub><mo>⊆</mo><msub><mi>P</mi><mi>Q</mi></msub></math>, and the others are optional;
+    - its unions form a finite set <math><msub><mi>U</mi><mi>Q</mi></msub></math>. A union is a finite set of branches, and each branch is itself a
+        normalized input: a solution of <math><mi>Q</mi></math> matches the body and one branch of each union;
+    - its filters form a finite set <math><msub><mi>Φ</mi><mi>Q</mi></msub></math> of SPARQL expressions;
+    - its [=negated triple patterns=] form a finite set <math><msub><mi>X</mi><mi>Q</mi></msub></math>; and
+    - its value restrictions form a partial function <math><msub><mi>ν</mi><mi>Q</mi></msub></math> from <math><mi>V</mi></math> to finite sets of
+        terms of <math><mi>I</mi><mo>∪</mo><mi>B</mi><mo>∪</mo><mi>L</mi></math>: a variable <math><mi>v</mi></math> for
+        which it is defined stands for one of the terms in <math><msub><mi>ν</mi><mi>Q</mi></msub><mrow><mo stretchy="false">(</mo><mi>v</mi><mo stretchy="false">)</mo></mrow></math> only.
+
+    The body and the unions are the basic graph pattern <math><msub><mi>Q</mi><mi>body</mi></msub></math> and the union
+    graph patterns <math><msub><mi>Q</mi><mi>unions</mi></msub></math> of the form <math><msub><mi>Q</mi><mi>body</mi></msub><mo>⋈</mo><msub><mi>Q</mi><mi>unions</mi></msub></math> in which
+    [[TRAVELING-WITH-A-MAP]] puts a query; the other components record the optional patterns, filters, negations, and
+    value restrictions that qualify them. An [=input shape=] yields its normalized input through the
+    [=input-shape translation=], and an [=input query=] as follows:
+
+    - a triple pattern of a basic graph pattern is in <math><msub><mi>P</mi><mi>Q</mi></msub></math>, and in <math><msub><mi>R</mi><mi>Q</mi></msub></math> unless it occurs in an
+        `OPTIONAL` graph pattern;
+    - a property path over IRIs yields triple patterns: `p?` and `p*` an optional triple pattern on `p`, `p+` a required
+        one, and an alternative path a union with one branch for each alternative. A negated property set
+        `!(p1|…|pn)` yields a triple pattern whose predicate, written <math><mo>!</mo><mi>P</mi></math> for <math><mi>P</mi><mo>=</mo><mrow><mo stretchy="false">{</mo><msub><mi>p</mi><mn>1</mn></msub><mo>,</mo><mo>…</mo><mo>,</mo><msub><mi>p</mi><mi>n</mi></msub><mo stretchy="false">}</mo></mrow></math>,
+        stands for any IRI that is not in <math><mi>P</mi></math>;
+    - a `UNION` yields a union whose branches are the normalized inputs of its operands;
+    - a `FILTER` expression is in <math><msub><mi>Φ</mi><mi>Q</mi></msub></math>, unless it forms a [=negated triple pattern=], which is in <math><msub><mi>X</mi><mi>Q</mi></msub></math>, as is a `MINUS` of that form; and
+    - a `VALUES` clause restricts each of its variables to the values that it lists.
+
+    Constructs outside the supported profile are discarded ([[#algorithm-profile]], [[#out-of-profile]]).
+- <dfn>normalized shape</dfn>: a tuple <math><mi>S</mi><mo>=</mo><mrow><mo stretchy="false">(</mo><msub><mi>n</mi><mi>S</mi></msub><mo>,</mo><msub><mi>κ</mi><mi>S</mi></msub><mo>,</mo><msub><mi>C</mi><mi>S</mi></msub><mo>,</mo><msub><mi>N</mi><mi>S</mi></msub><mo>,</mo><msub><mi>D</mi><mi>S</mi></msub><mo>,</mo><msub><mi>τ</mi><mi>S</mi></msub><mo>,</mo><msub><mi>Ign</mi><mi>S</mi></msub><mo stretchy="false">)</mo></mrow></math>
+    that represents a SHACL node shape, where:
+
+    - its identifier is <math><msub><mi>n</mi><mi>S</mi></msub><mo>∈</mo><mi>I</mi><mo>∪</mo><mi>B</mi></math>;
+    - its status is <math><msub><mi>κ</mi><mi>S</mi></msub><mo>∈</mo><mrow><mo stretchy="false">{</mo><mi>open</mi><mo>,</mo><mi>closed</mi><mo stretchy="false">}</mo></mrow></math>: closed exactly
+        when its `sh:closed` value is `true`, and open otherwise;
+    - its positive [=property constraints=] form a finite set <math><msub><mi>C</mi><mi>S</mi></msub></math>, with one property constraint for each
+        path of the values of `sh:property` that do not yield a [=negative property constraint=]. Property shapes on the
+        same path combine into one property constraint, with the largest minimum count, the smallest maximum count, and
+        the object constraints of all of them, because a conforming node conforms to each of them. A path that the shape
+        also forbids has no property constraint: conforming data has no value for it;
+    - the predicates of its [=negative property constraints=] form the set <math><msub><mi>N</mi><mi>S</mi></msub><mo>⊆</mo><mi>I</mi></math>;
+    - its disjunctions form a finite set <math><msub><mi>D</mi><mi>S</mi></msub></math>, with one disjunction for each value of `sh:or` or `sh:xone`.
+        A disjunction is a set of branches, one for each member of the list, and a branch is the set of property
+        constraints of that member. `sh:xone` is read as `sh:or`, which admits every node that `sh:xone` admits;
+    - its [=shape targets=] form the set <math><msub><mi>τ</mi><mi>S</mi></msub></math>; and
+    - its ignored properties form the set <math><msub><mi>Ign</mi><mi>S</mi></msub><mo>⊆</mo><mi>I</mi></math> of the properties listed by
+        `sh:ignoredProperties` when the shape is closed, and the empty set otherwise.
+
+    A <dfn>property constraint</dfn> is a tuple <math><mi>c</mi><mo>=</mo><mrow><mo stretchy="false">(</mo><msub><mi>p</mi><mi>c</mi></msub><mo>,</mo><msub><mi>Ω</mi><mi>c</mi></msub><mo>,</mo><msub><mi>m</mi><mi>c</mi></msub><mo>,</mo><msub><mi>M</mi><mi>c</mi></msub><mo stretchy="false">)</mo></mrow></math>
+    obtained from a SHACL property shape whose `sh:path` is an IRI. Its predicate is that IRI, <math><msub><mi>p</mi><mi>c</mi></msub><mo>∈</mo><mi>I</mi></math>;
+    its [=object constraints=] form a finite set <math><msub><mi>Ω</mi><mi>c</mi></msub></math>; and its minimum and maximum counts are the values
+    of `sh:minCount` and `sh:maxCount`, <math><msub><mi>m</mi><mi>c</mi></msub><mo>∈</mo><mi>ℕ</mi></math> and <math><msub><mi>M</mi><mi>c</mi></msub><mo>∈</mo><mi>ℕ</mi><mo>∪</mo><mrow><mo stretchy="false">{</mo><mi>∞</mi><mo stretchy="false">}</mo></mrow></math>,
+    or 0 and ∞ when they are absent, as in [[SHACL]]. A property constraint is required when <math><msub><mi>m</mi><mi>c</mi></msub><mo>≥</mo><mn>1</mn></math>.
+    Its maximum count is at least 1, because a property shape whose `sh:maxCount` is 0 yields a
+    [=negative property constraint=] instead.
+
+    An <dfn>object constraint</dfn> restricts the values of a property, and is one of:
+
+    - a datatype constraint <math><mi>datatype</mi><mrow><mo stretchy="false">(</mo><mi>d</mi><mo stretchy="false">)</mo></mrow></math>, for a value <math><mi>d</mi><mo>∈</mo><mi>I</mi></math>
+        of `sh:datatype`;
+    - a class constraint <math><mi>class</mi><mrow><mo stretchy="false">(</mo><mi>k</mi><mo stretchy="false">)</mo></mrow></math>, for a value <math><mi>k</mi><mo>∈</mo><mi>I</mi></math>
+        of `sh:class`;
+    - a shape reference <math><mi>node</mi><mrow><mo stretchy="false">(</mo><mi>n</mi><mo stretchy="false">)</mo></mrow></math>, for a value <math><mi>n</mi><mo>∈</mo><mi>I</mi><mo>∪</mo><mi>B</mi></math>
+        of `sh:node`, which refers to the normalized shape whose identifier is <math><mi>n</mi></math>;
+    - a numeric bound <math><mi>bound</mi><mrow><mo stretchy="false">(</mo><mi>θ</mi><mo>,</mo><mi>a</mi><mo stretchy="false">)</mo></mrow></math>, for a numeric value <math><mi>a</mi></math>
+        of `sh:minInclusive`, `sh:minExclusive`, `sh:maxInclusive`, or `sh:maxExclusive`, where <math><mi>θ</mi></math> is
+        ≥, &gt;, ≤, or &lt;, respectively;
+    - a regular expression <math><mi>pattern</mi><mrow><mo stretchy="false">(</mo><mi>r</mi><mo>,</mo><mi>f</mi><mo stretchy="false">)</mo></mrow></math>, for a value <math><mi>r</mi></math>
+        of `sh:pattern` and the value <math><mi>f</mi></math> of `sh:flags`, empty when it is absent; or
+    - a value set <math><mi>in</mi><mrow><mo stretchy="false">(</mo><mi>K</mi><mo stretchy="false">)</mo></mrow></math>, for a set <math><mi>K</mi><mo>⊆</mo><mi>I</mi></math>, which only the
+        members of <math><mi>K</mi></math> satisfy, and which only [=implied property constraints=] carry.
+
+    The property constraints of the branches of a shape are <math><mi>br</mi><mrow><mo stretchy="false">(</mo><mi>S</mi><mo stretchy="false">)</mo></mrow><mo>=</mo><munder><mo>⋃</mo><mrow><mi>d</mi><mo>∈</mo><msub><mi>D</mi><mi>S</mi></msub></mrow></munder><mo>⋃</mo><mi>d</mi></math>, and the
+    normalized shapes that it references are <math><mi>refs</mi><mrow><mo stretchy="false">(</mo><mi>S</mi><mo stretchy="false">)</mo></mrow><mo>=</mo><mrow><mo stretchy="false">{</mo><mi>n</mi><mo>|</mo><mi>node</mi><mrow><mo stretchy="false">(</mo><mi>n</mi><mo stretchy="false">)</mo></mrow><mo>∈</mo><msub><mi>Ω</mi><mi>c</mi></msub><mo>,</mo><mi>c</mi><mo>∈</mo><msub><mi>C</mi><mi>S</mi></msub><mo>∪</mo><mi>br</mi><mrow><mo stretchy="false">(</mo><mi>S</mi><mo stretchy="false">)</mo></mrow><mo stretchy="false">}</mo></mrow></math>.
+
+    A <dfn>negative property constraint</dfn> states that conforming data must **not** carry a property, and is therefore
+    the only constraint of an open shape that can positively establish incompatibility. It is either a property shape whose
+    `sh:maxCount` is 0, or a value of `sh:not` that is a property shape whose only parameters are an IRI `sh:path` and
+    `sh:minCount 1`: a node conforms to that negation exactly when it has no value for the path. A value of `sh:not` in any
+    other form does not forbid its property, and is ignored. For example, `sh:not [ sh:path ex:age; sh:minCount 2 ]`
+    admits a node with one value of `ex:age`, and `sh:not [ sh:path ex:age; sh:datatype xsd:string ]` requires a value of
+    `ex:age` that is not a string. Ignoring a negation only widens the data that a shape admits, so it never causes a
+    rejection.
+
+    The <dfn>shape targets</dfn> of a shape are its [[SHACL]] targets, which <math><msub><mi>τ</mi><mi>S</mi></msub></math> represents as pairs:
+
+    - a node target <math><mrow><mo stretchy="false">(</mo><mi>targetNode</mi><mo>,</mo><mi>v</mi><mo stretchy="false">)</mo></mrow></math> for each value <math><mi>v</mi><mo>∈</mo><mi>I</mi><mo>∪</mo><mi>L</mi></math> of `sh:targetNode`;
+    - a class target <math><mrow><mo stretchy="false">(</mo><mi>targetClass</mi><mo>,</mo><mi>k</mi><mo stretchy="false">)</mo></mrow></math> for each value <math><mi>k</mi><mo>∈</mo><mi>I</mi></math> of `sh:targetClass`, and for <math><mi>k</mi><mo>=</mo><msub><mi>n</mi><mi>S</mi></msub></math> when the shape is
+        also an `rdfs:Class`;
+    - a subjects-of target <math><mrow><mo stretchy="false">(</mo><mi>targetSubjectsOf</mi><mo>,</mo><mi>p</mi><mo stretchy="false">)</mo></mrow></math> for each value <math><mi>p</mi><mo>∈</mo><mi>I</mi></math> of `sh:targetSubjectsOf`; and
+    - an objects-of target <math><mrow><mo stretchy="false">(</mo><mi>targetObjectsOf</mi><mo>,</mo><mi>p</mi><mo stretchy="false">)</mo></mrow></math> for each value <math><mi>p</mi><mo>∈</mo><mi>I</mi></math> of `sh:targetObjectsOf`.
+
+    In an RDF graph <math><mi>G</mi></math>, the focus nodes of a shape are the union, over every target <math><mrow><mo stretchy="false">(</mo><mi>t</mi><mo>,</mo><mi>v</mi><mo stretchy="false">)</mo></mrow><mo>∈</mo><msub><mi>τ</mi><mi>S</mi></msub></math>, of:
+
+    - the node <math><mi>v</mi></math> itself, for a node target;
+    - the set <math><mrow><mo stretchy="false">{</mo><mi>s</mi><mo>|</mo><mrow><mo stretchy="false">(</mo><mi>s</mi><mo>,</mo><mi>rdf:type</mi><mo>,</mo><mi>k</mi><mo stretchy="false">)</mo></mrow><mo>∈</mo><mi>G</mi><mo stretchy="false">}</mo></mrow></math>
+        of [[SHACL]] instances of <math><mi>v</mi></math>, for a class target, where <math><mi>k</mi></math> ranges over <math><mi>v</mi></math> and its subclasses in <math><mi>G</mi></math>;
+    - the set <math><mrow><mo stretchy="false">{</mo><mi>s</mi><mo>|</mo><mrow><mo stretchy="false">(</mo><mi>s</mi><mo>,</mo><mi>v</mi><mo>,</mo><mi>o</mi><mo stretchy="false">)</mo></mrow><mo>∈</mo><mi>G</mi><mo stretchy="false">}</mo></mrow></math>,
+        for a subjects-of target; and
+    - the set <math><mrow><mo stretchy="false">{</mo><mi>o</mi><mo>|</mo><mrow><mo stretchy="false">(</mo><mi>s</mi><mo>,</mo><mi>v</mi><mo>,</mo><mi>o</mi><mo stretchy="false">)</mo></mrow><mo>∈</mo><mi>G</mi><mo stretchy="false">}</mo></mrow></math>,
+        for an objects-of target.
+
+    Shape targets state which nodes a shape describes when it is used on its own; SHACL ignores them when the shape is
+    reached through `sh:node`, and so does the algorithm. A shape used on its own has the <dfn>implied property constraints</dfn> of its shape targets. With <math><msub><mi>K</mi><mi>S</mi></msub><mo>=</mo><mrow><mo stretchy="false">{</mo><mi>k</mi><mo>|</mo><mrow><mo stretchy="false">(</mo><mi>targetClass</mi><mo>,</mo><mi>k</mi><mo stretchy="false">)</mo></mrow><mo>∈</mo><msub><mi>τ</mi><mi>S</mi></msub><mo stretchy="false">}</mo></mrow></math>
+    its target classes, they form the set <math><mi>imp</mi><mrow><mo stretchy="false">(</mo><mi>S</mi><mo stretchy="false">)</mo></mrow></math> that contains:
+
+    - the constraint <math><mrow><mo stretchy="false">(</mo><mi>rdf:type</mi><mo>,</mo><mrow><mo stretchy="false">{</mo><mi>in</mi><mrow><mo stretchy="false">(</mo><msub><mi>K</mi><mi>S</mi></msub><mo stretchy="false">)</mo></mrow><mo stretchy="false">}</mo></mrow><mo>,</mo><mi>m</mi><mo>,</mo><mi>∞</mi><mo stretchy="false">)</mo></mrow></math>
+        when <math><msub><mi>K</mi><mi>S</mi></msub><mo>≠</mo><mi>∅</mi></math>, where <math><mi>m</mi><mo>=</mo><mn>1</mn></math> when all the shape targets are
+        class targets, and <math><mi>m</mi><mo>=</mo><mn>0</mn></math> otherwise; and
+    - a constraint <math><mrow><mo stretchy="false">(</mo><mi>p</mi><mo>,</mo><mi>∅</mi><mo>,</mo><msub><mi>m</mi><mi>p</mi></msub><mo>,</mo><mi>∞</mi><mo stretchy="false">)</mo></mrow></math> for each <math><mrow><mo stretchy="false">(</mo><mi>targetSubjectsOf</mi><mo>,</mo><mi>p</mi><mo stretchy="false">)</mo></mrow><mo>∈</mo><msub><mi>τ</mi><mi>S</mi></msub></math>, where <math><msub><mi>m</mi><mi>p</mi></msub><mo>=</mo><mn>1</mn></math> when <math><msub><mi>τ</mi><mi>S</mi></msub><mo>=</mo><mrow><mo stretchy="false">{</mo><mrow><mo stretchy="false">(</mo><mi>targetSubjectsOf</mi><mo>,</mo><mi>p</mi><mo stretchy="false">)</mo></mrow><mo stretchy="false">}</mo></mrow></math>,
+        and <math><msub><mi>m</mi><mi>p</mi></msub><mo>=</mo><mn>0</mn></math> otherwise.
+
+    An implied property constraint is thus required only when every focus node carries it. Class targets are compared by
+    IRI only, through <math><mi>in</mi><mrow><mo stretchy="false">(</mo><msub><mi>K</mi><mi>S</mi></msub><mo stretchy="false">)</mo></mrow></math> rather than a class constraint, because the class
+    hierarchy is described in data that a client does not see.
+
+    The <dfn>shape body</dfn> of a shape used on its own is <math><mi>body</mi><mrow><mo stretchy="false">(</mo><mi>S</mi><mo stretchy="false">)</mo></mrow><mo>=</mo><msub><mi>C</mi><mi>S</mi></msub><mo>∪</mo><mi>imp</mi><mrow><mo stretchy="false">(</mo><mi>S</mi><mo stretchy="false">)</mo></mrow><mo>∪</mo><mrow><mo stretchy="false">{</mo><mrow><mo stretchy="false">(</mo><mi>p</mi><mo>,</mo><mi>∅</mi><mo>,</mo><mn>0</mn><mo>,</mo><mi>∞</mi><mo stretchy="false">)</mo></mrow><mo>|</mo><mi>p</mi><mo>∈</mo><msub><mi>Ign</mi><mi>S</mi></msub><mo stretchy="false">}</mo></mrow></math>,
+    and that of a shape reached through `sh:node` is the same set without <math><mi>imp</mi><mrow><mo stretchy="false">(</mo><mi>S</mi><mo stretchy="false">)</mo></mrow></math>: ignored properties count as
+    optional property constraints that leave their values unrestricted. The <dfn>declared predicates</dfn> of a shape are <math><mi>decl</mi><mrow><mo stretchy="false">(</mo><mi>S</mi><mo stretchy="false">)</mo></mrow><mo>=</mo><mrow><mo stretchy="false">{</mo><msub><mi>p</mi><mi>c</mi></msub><mo>|</mo><mi>c</mi><mo>∈</mo><mi>body</mi><mrow><mo stretchy="false">(</mo><mi>S</mi><mo stretchy="false">)</mo></mrow><mo>∪</mo><mi>br</mi><mrow><mo stretchy="false">(</mo><mi>S</mi><mo stretchy="false">)</mo></mrow><mo stretchy="false">}</mo></mrow></math>, and a closed shape
+    allows exactly these. They include every property that [[SHACL]] allows on a closed shape and that the shape does not
+    forbid, and may include more, because SHACL counts neither the branches of a disjunction nor implied property
+    constraints; a closed shape is therefore never taken to forbid a property that SHACL allows. Together, <math><mi>body</mi><mrow><mo stretchy="false">(</mo><mi>S</mi><mo stretchy="false">)</mo></mrow></math> and <math><msub><mi>D</mi><mi>S</mi></msub></math> play the roles of the basic graph pattern and the union graph patterns of the
+    query <math><mi>T</mi><mrow><mo stretchy="false">(</mo><mi>S</mi><mo stretchy="false">)</mo></mrow></math> that [[TRAVELING-WITH-A-MAP]] obtains from the shape.
+    <div class=example>
+    A SHACL node shape describing persons, followed by the components of its [=normalized shape=] <math><mi>S</mi></math>.
+    ```turtle
+    ex:PersonShape a sh:NodeShape;
+        sh:targetClass ex:Person;
+        sh:property [
+            sh:path ex:name;
+            sh:datatype xsd:string;
+            sh:minCount 1;
+        ], [
+            sh:path ex:age;
+            sh:datatype xsd:integer;
+            sh:minInclusive 0;
+        ], [
+            sh:path ex:address;
+            sh:node ex:AddressShape;
+        ];
+        sh:or (
+            [ sh:path ex:email; sh:minCount 1 ]
+            [ sh:path ex:phone; sh:minCount 1 ]
+        );
+        sh:not [
+            sh:path ex:password;
+            sh:minCount 1;
+        ].
+    ```
+    - identifier: <math><msub><mi>n</mi><mi>S</mi></msub><mo>=</mo><mi>ex:PersonShape</mi></math>;
+    - status: <math><msub><mi>κ</mi><mi>S</mi></msub><mo>=</mo><mi>open</mi></math>, since the shape does not declare `sh:closed true`;
+    - positive property constraints: <math><msub><mi>C</mi><mi>S</mi></msub><mo>=</mo><mrow><mo stretchy="false">{</mo><msub><mi>c</mi><mn>1</mn></msub><mo>,</mo><msub><mi>c</mi><mn>2</mn></msub><mo>,</mo><msub><mi>c</mi><mn>3</mn></msub><mo stretchy="false">}</mo></mrow></math>, where
+
+        - on `ex:name`, <math><msub><mi>c</mi><mn>1</mn></msub><mo>=</mo><mrow><mo stretchy="false">(</mo><mi>ex:name</mi><mo>,</mo><mrow><mo stretchy="false">{</mo><mi>datatype</mi><mrow><mo stretchy="false">(</mo><mi>xsd:string</mi><mo stretchy="false">)</mo></mrow><mo stretchy="false">}</mo></mrow><mo>,</mo><mn>1</mn><mo>,</mo><mi>∞</mi><mo stretchy="false">)</mo></mrow></math>;
+        - on `ex:age`, <math><msub><mi>c</mi><mn>2</mn></msub><mo>=</mo><mrow><mo stretchy="false">(</mo><mi>ex:age</mi><mo>,</mo><mrow><mo stretchy="false">{</mo><mi>datatype</mi><mrow><mo stretchy="false">(</mo><mi>xsd:integer</mi><mo stretchy="false">)</mo></mrow><mo>,</mo><mi>bound</mi><mrow><mo stretchy="false">(</mo><mo lspace="0" rspace="0">≥</mo><mo>,</mo><mn>0</mn><mo stretchy="false">)</mo></mrow><mo stretchy="false">}</mo></mrow><mo>,</mo><mn>0</mn><mo>,</mo><mi>∞</mi><mo stretchy="false">)</mo></mrow></math>; and
+        - on `ex:address`, <math><msub><mi>c</mi><mn>3</mn></msub><mo>=</mo><mrow><mo stretchy="false">(</mo><mi>ex:address</mi><mo>,</mo><mrow><mo stretchy="false">{</mo><mi>node</mi><mrow><mo stretchy="false">(</mo><mi>ex:AddressShape</mi><mo stretchy="false">)</mo></mrow><mo stretchy="false">}</mo></mrow><mo>,</mo><mn>0</mn><mo>,</mo><mi>∞</mi><mo stretchy="false">)</mo></mrow></math>;
+
+    - negative property constraints: <math><msub><mi>N</mi><mi>S</mi></msub><mo>=</mo><mrow><mo stretchy="false">{</mo><mi>ex:password</mi><mo stretchy="false">}</mo></mrow></math>;
+    - disjunctions: <math><msub><mi>D</mi><mi>S</mi></msub><mo>=</mo><mrow><mo stretchy="false">{</mo><mrow><mo stretchy="false">{</mo><msub><mi>β</mi><mn>1</mn></msub><mo>,</mo><msub><mi>β</mi><mn>2</mn></msub><mo stretchy="false">}</mo></mrow><mo stretchy="false">}</mo></mrow></math>, with the branches <math><msub><mi>β</mi><mn>1</mn></msub><mo>=</mo><mrow><mo stretchy="false">{</mo><mrow><mo stretchy="false">(</mo><mi>ex:email</mi><mo>,</mo><mi>∅</mi><mo>,</mo><mn>1</mn><mo>,</mo><mi>∞</mi><mo stretchy="false">)</mo></mrow><mo stretchy="false">}</mo></mrow></math> and <math><msub><mi>β</mi><mn>2</mn></msub><mo>=</mo><mrow><mo stretchy="false">{</mo><mrow><mo stretchy="false">(</mo><mi>ex:phone</mi><mo>,</mo><mi>∅</mi><mo>,</mo><mn>1</mn><mo>,</mo><mi>∞</mi><mo stretchy="false">)</mo></mrow><mo stretchy="false">}</mo></mrow></math>;
+    - references to other normalized shapes: <math><mi>refs</mi><mrow><mo stretchy="false">(</mo><mi>S</mi><mo stretchy="false">)</mo></mrow><mo>=</mo><mrow><mo stretchy="false">{</mo><mi>ex:AddressShape</mi><mo stretchy="false">}</mo></mrow></math>;
+    - shape targets: <math><msub><mi>τ</mi><mi>S</mi></msub><mo>=</mo><mrow><mo stretchy="false">{</mo><mrow><mo stretchy="false">(</mo><mi>targetClass</mi><mo>,</mo><mi>ex:Person</mi><mo stretchy="false">)</mo></mrow><mo stretchy="false">}</mo></mrow></math>, which imply <math><mi>imp</mi><mrow><mo stretchy="false">(</mo><mi>S</mi><mo stretchy="false">)</mo></mrow><mo>=</mo><mrow><mo stretchy="false">{</mo><mrow><mo stretchy="false">(</mo><mi>rdf:type</mi><mo>,</mo><mrow><mo stretchy="false">{</mo><mi>in</mi><mrow><mo stretchy="false">(</mo><mrow><mo stretchy="false">{</mo><mi>ex:Person</mi><mo stretchy="false">}</mo></mrow><mo stretchy="false">)</mo></mrow><mo stretchy="false">}</mo></mrow><mo>,</mo><mn>1</mn><mo>,</mo><mi>∞</mi><mo stretchy="false">)</mo></mrow><mo stretchy="false">}</mo></mrow></math>,
+        required because the only shape target is a class target; and
+    - ignored properties: <math><msub><mi>Ign</mi><mi>S</mi></msub><mo>=</mo><mi>∅</mi></math>, since the shape is open.
+
+    Used on its own, the shape has the [=shape body=] <math><mi>body</mi><mrow><mo stretchy="false">(</mo><mi>S</mi><mo stretchy="false">)</mo></mrow><mo>=</mo><msub><mi>C</mi><mi>S</mi></msub><mo>∪</mo><mi>imp</mi><mrow><mo stretchy="false">(</mo><mi>S</mi><mo stretchy="false">)</mo></mrow></math>.
+
+    </div>
+- <dfn>input-shape translation</dfn>: the function <math><mi>T</mi></math> that maps the [=normalized shape=] <math><mi>S</mi></math> of an [=input shape=] to the [=normalized input=] <math><mi>T</mi><mrow><mo stretchy="false">(</mo><mi>S</mi><mo stretchy="false">)</mo></mrow></math>. It gives the input shape,
+    and every shape <math><mi>R</mi></math> that it reaches through `sh:node`, directly or transitively, a variable <math><msub><mi>x</mi><mi>R</mi></msub></math> that stands for its focus node, and builds <math><mi>T</mi><mrow><mo stretchy="false">(</mo><mi>S</mi><mo stretchy="false">)</mo></mrow></math> as follows:
+
+    - each property constraint <math><mi>c</mi><mo>∈</mo><msub><mi>C</mi><mi>R</mi></msub></math> yields the triple pattern <math><mrow><mo stretchy="false">(</mo><msub><mi>x</mi><mi>R</mi></msub><mo>,</mo><msub><mi>p</mi><mi>c</mi></msub><mo>,</mo><msub><mi>o</mi><mi>c</mi></msub><mo stretchy="false">)</mo></mrow></math> of the body, required when <math><msub><mi>m</mi><mi>c</mi></msub><mo>≥</mo><mn>1</mn></math>. Its object <math><msub><mi>o</mi><mi>c</mi></msub></math> is <math><msub><mi>x</mi><mi>n</mi></msub></math> when <math><mi>node</mi><mrow><mo stretchy="false">(</mo><mi>n</mi><mo stretchy="false">)</mo></mrow><mo>∈</mo><msub><mi>Ω</mi><mi>c</mi></msub></math>, so that the star pattern of <math><msub><mi>x</mi><mi>n</mi></msub></math> is a dependency of it, and a fresh variable otherwise;
+    - the datatype constraints, numeric bounds, and regular expressions of <math><msub><mi>Ω</mi><mi>c</mi></msub></math> yield the filters <math><mi>datatype</mi><mrow><mo stretchy="false">(</mo><msub><mi>o</mi><mi>c</mi></msub><mo stretchy="false">)</mo></mrow><mo>=</mo><mi>d</mi></math>, <math><msub><mi>o</mi><mi>c</mi></msub><mo>θ</mo><mi>a</mi></math>,
+        and <math><mi>regex</mi><mrow><mo stretchy="false">(</mo><mi>str</mi><mrow><mo stretchy="false">(</mo><msub><mi>o</mi><mi>c</mi></msub><mo stretchy="false">)</mo></mrow><mo>,</mo><mi>r</mi><mo>,</mo><mi>f</mi><mo stretchy="false">)</mo></mrow></math>,
+        respectively. A class constraint is not translated, because whether a node is a [[SHACL]] instance of a class
+        depends on the class hierarchy in the data;
+    - each predicate <math><mi>p</mi><mo>∈</mo><msub><mi>N</mi><mi>R</mi></msub></math> yields the [=negated triple pattern=] <math><mrow><mo stretchy="false">(</mo><msub><mi>x</mi><mi>R</mi></msub><mo>,</mo><mi>p</mi><mo>,</mo><mi>o</mi><mo stretchy="false">)</mo></mrow></math>, with a fresh variable <math><mi>o</mi></math>;
+    - each disjunction <math><mi>d</mi><mo>∈</mo><msub><mi>D</mi><mi>R</mi></msub></math> yields a union with one branch for each <math><mi>β</mi><mo>∈</mo><mi>d</mi></math>, whose body and filters are those that the property constraints of <math><mi>β</mi></math> yield; and
+    - the [=shape targets=] of <math><mi>S</mi></math> itself, but not those of the shapes it reaches, yield patterns
+        about <math><msub><mi>x</mi><mi>S</mi></msub></math>. A class target <math><mrow><mo stretchy="false">(</mo><mi>targetClass</mi><mo>,</mo><mi>k</mi><mo stretchy="false">)</mo></mrow></math>
+        yields the required triple pattern <math><mrow><mo stretchy="false">(</mo><msub><mi>x</mi><mi>S</mi></msub><mo>,</mo><mi>rdf:type</mi><mo>,</mo><mi>k</mi><mo stretchy="false">)</mo></mrow></math>,
+        and a subjects-of target <math><mrow><mo stretchy="false">(</mo><mi>targetSubjectsOf</mi><mo>,</mo><mi>p</mi><mo stretchy="false">)</mo></mrow></math> the
+        required triple pattern <math><mrow><mo stretchy="false">(</mo><msub><mi>x</mi><mi>S</mi></msub><mo>,</mo><mi>p</mi><mo>,</mo><mi>o</mi><mo stretchy="false">)</mo></mrow></math>, whose object
+        is that of the triple pattern of a property constraint of <math><mi>S</mi></math> on <math><mi>p</mi></math>, if
+        any, and a fresh variable otherwise. A single such target adds its triple pattern to the body; several become one
+        union with a branch for each, because the focus nodes are the nodes of any of the targets. Node targets restrict <math><msub><mi>x</mi><mi>S</mi></msub></math> to their values, <math><msub><mi>ν</mi><mrow><mi>T</mi><mrow><mo stretchy="false">(</mo><mi>S</mi><mo stretchy="false">)</mo></mrow></mrow></msub><mrow><mo stretchy="false">(</mo><msub><mi>x</mi><mi>S</mi></msub><mo stretchy="false">)</mo></mrow><mo>=</mo><mrow><mo stretchy="false">{</mo><mi>v</mi><mo>|</mo><mrow><mo stretchy="false">(</mo><mi>targetNode</mi><mo>,</mo><mi>v</mi><mo stretchy="false">)</mo></mrow><mo>∈</mo><msub><mi>τ</mi><mi>S</mi></msub><mo stretchy="false">}</mo></mrow></math>,
+        and a single objects-of target <math><mrow><mo stretchy="false">(</mo><mi>targetObjectsOf</mi><mo>,</mo><mi>p</mi><mo stretchy="false">)</mo></mrow></math> yields
+        the required triple pattern <math><mrow><mo stretchy="false">(</mo><mi>y</mi><mo>,</mo><mi>p</mi><mo>,</mo><msub><mi>x</mi><mi>S</mi></msub><mo stretchy="false">)</mo></mrow></math>, with a
+        fresh variable <math><mi>y</mi></math>. Node and objects-of targets combined with other targets, and several
+        objects-of targets, are not translated ([[#out-of-profile]]).
+
+    The status <math><msub><mi>κ</mi><mi>R</mi></msub></math> and the ignored properties <math><msub><mi>Ign</mi><mi>R</mi></msub></math> are not translated: an input asks for
+    data, whereas closedness only limits what else the data may contain. When the input shape has node targets and <math><mi>T</mi><mrow><mo stretchy="false">(</mo><mi>S</mi><mo stretchy="false">)</mo></mrow></math> has no star pattern otherwise, it also contains the [=unrestricted triple pattern=] <math><mrow><mo stretchy="false">(</mo><msub><mi>x</mi><mi>S</mi></msub><mo>,</mo><mi>y</mi><mo>,</mo><mi>z</mi><mo stretchy="false">)</mo></mrow></math>, with fresh variables <math><mi>y</mi></math> and <math><mi>z</mi></math>: it asks for any triple about the target nodes. Because a
+    [=star-pattern dependency=] needs a non-empty star pattern, a triple pattern whose object is the focus node of a shape
+    that yields no triple pattern matches on its predicate alone.
+    <div class=example>
+    The [=input-shape translation=] of `ex:InputPlaceShape`, from the example in [[#algorithm-inputs]], with <math><msub><mi>x</mi><mi>P</mi></msub></math> and <math><msub><mi>x</mi><mi>A</mi></msub></math> the focus nodes of `ex:InputPlaceShape` and `ex:InputAddressShape`.
+
+    - body: the triple patterns
+        - <math><mrow><mo stretchy="false">(</mo><msub><mi>x</mi><mi>P</mi></msub><mo>,</mo><mi>ex:latitude</mi><mo>,</mo><msub><mi>o</mi><mn>1</mn></msub><mo stretchy="false">)</mo></mrow></math>, required;
+        - <math><mrow><mo stretchy="false">(</mo><msub><mi>x</mi><mi>P</mi></msub><mo>,</mo><mi>ex:name</mi><mo>,</mo><msub><mi>o</mi><mn>2</mn></msub><mo stretchy="false">)</mo></mrow></math>, optional, since its constraint has no `sh:minCount`;
+        - <math><mrow><mo stretchy="false">(</mo><msub><mi>x</mi><mi>P</mi></msub><mo>,</mo><mi>ex:address</mi><mo>,</mo><msub><mi>x</mi><mi>A</mi></msub><mo stretchy="false">)</mo></mrow></math>, required, which makes the
+            star pattern of <math><msub><mi>x</mi><mi>A</mi></msub></math> a dependency of that of <math><msub><mi>x</mi><mi>P</mi></msub></math>; and
+        - <math><mrow><mo stretchy="false">(</mo><msub><mi>x</mi><mi>A</mi></msub><mo>,</mo><mi>ex:postalCode</mi><mo>,</mo><msub><mi>o</mi><mn>3</mn></msub><mo stretchy="false">)</mo></mrow></math>, required;
+
+    - filters: <math><mi>datatype</mi><mrow><mo stretchy="false">(</mo><msub><mi>o</mi><mn>1</mn></msub><mo stretchy="false">)</mo></mrow><mo>=</mo><mi>xsd:decimal</mi></math>; and
+    - no union, negated triple pattern, or value restriction.
+
+    </div>
+- <dfn>pattern-shape match</dfn>: a relation <math><mi>tp</mi><mo>≼</mo><mi>c</mi></math> between a [=triple pattern=] <math><mi>tp</mi></math> and a [=property constraint=] <math><mi>c</mi></math> of a [=normalized shape=]. Their predicates must be equal, <math><msub><mi>p</mi><mi>tp</mi></msub><mo>=</mo><msub><mi>p</mi><mi>c</mi></msub></math>, unless the predicate of <math><mi>tp</mi></math> is a
+    negated property set <math><mo>!</mo><mi>P</mi></math>, which requires <math><msub><mi>p</mi><mi>c</mi></msub><mo>∉</mo><mi>P</mi></math>.
+    The explicit object restrictions of the input, that is, an object of <math><mi>tp</mi></math> that is a constant and at least one of the
+    values <math><msub><mi>ν</mi><mi>Q</mi></msub><mrow><mo stretchy="false">(</mo><msub><mi>o</mi><mi>tp</mi></msub><mo stretchy="false">)</mo></mrow></math> to which an object variable is restricted, must satisfy the
+    [=object constraints=] <math><msub><mi>Ω</mi><mi>c</mi></msub></math>, and the filters of <math><msub><mi>Φ</mi><mi>Q</mi></msub></math> on its object must not be provably
+    contradictory. An object for which the constraints cannot be decided from the input is compatible rather than
+    contradictory: an object variable without applicable restriction, and an IRI or a blank node against a class
+    constraint, whose instances only the data determines. A literal is never an instance of a class, and an IRI has no
+    datatype. A [=negative property constraint=] never yields a [=pattern-shape match=]: a triple pattern whose predicate
+    the shape forbids is instead a <dfn>negative contradiction</dfn> for that shape. Conversely, a [=negated triple pattern=]
+    whose predicate the shape requires is a negative contradiction as well.
+    This is a conservative approximation of the paper's `match` relation, which requires the domain of triples
+    matched by the query pattern to be a subset of the domain permitted by the shape pattern.
+    <div class=example>
+    Triple patterns compared with the property constraints of `ex:PersonShape` from the previous example.
+    Each line is a separate triple pattern, together with the filter retained for it, if any.
+    ```sparql
+    ?p ex:age ?age.                    # match: ?age is unrestricted
+    ?p ex:age 42.                      # match: an xsd:integer of at least 0
+    ?p ex:age ?age. FILTER(?age > 30)  # match: compatible with sh:minInclusive 0
+    ?p ex:email ?email.                # match: in the first sh:or branch
+    ?p a ex:Person.                    # match: implied by the class target
+    ?p ex:age "unknown".               # no match: not an xsd:integer
+    ?p ex:age ?age. FILTER(?age < 0)   # no match: contradicts sh:minInclusive 0
+    ?p ex:nickname ?nickname.          # no match: ex:nickname is not constrained
+    ?p a ex:Place.                     # no match: not the target class
+    ?p ex:password ?password.          # no match: negative contradiction (sh:not)
+    ```
+    </div>
+- <dfn>negated triple pattern</dfn>: a [=triple pattern=] that the input requires to have **no** match. It is obtained
+    from a `FILTER NOT EXISTS`, or `FILTER(!EXISTS …)`, or a `MINUS`, whose graph pattern is a single triple pattern such
+    that: its predicate is an IRI; its subject is a variable that is the subject of a required triple pattern of the group
+    the negation applies to, which is the filtered group or the left operand of `MINUS`; and its object is a blank node or
+    a variable that does not occur in that group. Under these conditions `FILTER NOT EXISTS` and `MINUS` remove the same
+    solutions: those whose subject carries the predicate, whatever its value. The negated triple patterns of a
+    [=normalized input=] <math><mi>Q</mi></math> form <math><msub><mi>X</mi><mi>Q</mi></msub></math>, and the [=input-shape translation=] yields one for
+    each [=negative property constraint=] of an [=input shape=]. A negated triple pattern is not in the body, but it
+    constrains the [=star pattern=] of its subject; it is never required and never yields a [=pattern-shape match=]. A shape <math><mi>S</mi></math> whose [=shape body=] requires its predicate <math><mi>p</mi></math>, that is, has a
+    constraint <math><mi>c</mi><mo>∈</mo><mi>body</mi><mrow><mo stretchy="false">(</mo><mi>S</mi><mo stretchy="false">)</mo></mrow></math> with <math><msub><mi>p</mi><mi>c</mi></msub><mo>=</mo><mi>p</mi></math> and <math><msub><mi>m</mi><mi>c</mi></msub><mo>≥</mo><mn>1</mn></math>, is a [=negative contradiction=] for it,
+    because every node that conforms to the shape carries the predicate. A shape that forbids the predicate, with <math><mi>p</mi><mo>∈</mo><msub><mi>N</mi><mi>S</mi></msub></math>,
+    or is closed and lacks it among its [=declared predicates=], with <math><mi>p</mi><mo>∉</mo><mi>decl</mi><mrow><mo stretchy="false">(</mo><mi>S</mi><mo stretchy="false">)</mo></mrow></math>, satisfies the negation, and any other
+    shape leaves it undecided.
+    <div class=example>
+    Negations compared with `ex:PersonShape` from the previous examples. Each line follows the triple pattern
+    `?p ex:name ?name`, which binds `?p`.
+    ```sparql
+    FILTER NOT EXISTS { ?p ex:password ?pw }  # negated: satisfied by sh:not
+    FILTER NOT EXISTS { ?p ex:age ?age }      # negated: undecided
+    MINUS { ?p ex:name [] }                   # negated: negative contradiction
+    MINUS { ?x ex:password ?pw }              # discarded: shares no variable
+    FILTER NOT EXISTS { ?p ex:name ?name }    # discarded: ?name is bound
+    ```
+    The third line contradicts `ex:PersonShape`, which requires `ex:name` through `sh:minCount 1`. The last two lines
+    are not negated triple patterns, and are discarded as described in [[#out-of-profile]].
+    </div>
+- <dfn export>star-shape subsumption</dfn>: a [=star pattern=] <math><msub><mi>SP</mi><mi>Q</mi></msub><mrow><mo stretchy="false">(</mo><mi>x</mi><mo stretchy="false">)</mo></mrow></math> is subsumed by a normalized shape when
+    every **required** triple pattern has a [=pattern-shape match=] in the [=shape body=] or in one accepted disjunctive
+    branch; for every union of <math><mi>Q</mi></math> with a non-empty [=branch star pattern=] of <math><mi>x</mi></math>, one of these is subsumed by the shape; at least one triple pattern, of <math><msub><mi>SP</mi><mi>Q</mi></msub><mrow><mo stretchy="false">(</mo><mi>x</mi><mo stretchy="false">)</mo></mrow></math> or of those branch star patterns, has such a match; and every [=star-pattern dependency=]
+    is recursively subsumed by the referenced shape. Implementations must cache visited star/shape pairs, or use an equivalent
+    mechanism, so cyclic dependencies terminate: a pair reached again while it is being evaluated counts as subsumed. A [=negated triple pattern=] needs no match, but a shape for which it is a
+    [=negative contradiction=] does not subsume the star pattern. A shape used on its own whose [=shape targets=] are all
+    node targets describes those nodes only, so it does not subsume a star pattern whose subject is a constant that is
+    none of them.
+    A triple pattern is required when it is among the required triple patterns of the [=normalized input=], or branch,
+    whose body contains it, that is, unless it originates from an `OPTIONAL` graph pattern of an [=input query=], or from a
+    property constraint of an [=input shape=] whose `sh:minCount` is zero or, as in [[SHACL]], absent. Optional triple
+    patterns never prevent subsumption, because a resource can satisfy the input without them. This rule is the same for
+    open and closed shapes.
+    <div class=example>
+    The star pattern of `?person` in the following query is subsumed by `ex:PersonShape` from the previous examples,
+    given the shape `ex:AddressShape` below.
+    ```sparql
+    SELECT * WHERE {
+        ?person ex:name ?name;
+            ex:email ?email;
+            ex:address ?address.
+        OPTIONAL { ?person ex:nickname ?nickname. }
+        ?address ex:city ?city.
+    }
+    ```
+    ```turtle
+    ex:AddressShape a sh:NodeShape;
+        sh:property [
+            sh:path ex:city;
+            sh:datatype xsd:string;
+        ].
+    ```
+    The required triple patterns on `ex:name` and `ex:address` match constraints of the shape body, and the one on
+    `ex:email` matches the first branch of its disjunction. The triple pattern on `ex:nickname` matches nothing, but it is
+    optional. The [=star-pattern dependency=] through `ex:address` is subsumed by `ex:AddressShape`, which matches `ex:city`.
+    The subsumption would no longer hold if the query also required `?person ex:birthDate ?birthDate`, which
+    `ex:PersonShape` does not declare, or `?address ex:zip ?zip`, which `ex:AddressShape` does not declare.
+    </div>
+- <dfn>describes</dfn>: a [=resource shape=] describes a [=star pattern=] when its closedness and its
+    [=negative property constraints=] apply to every node that matches the star pattern. A shape without
+    [=shape targets=] describes every star pattern, and a shape reached through `sh:node` describes the nested star pattern
+    it resolves. A shape used on its own that has shape targets constrains their nodes only, so it describes a star
+    pattern only when every node matching the star pattern is one of its focus nodes. This is the case when the star
+    pattern (i) has as subject a constant, or a variable that <math><msub><mi>ν</mi><mi>Q</mi></msub></math> restricts to constants, that are all node targets
+    of the shape;
+    (ii) requires `rdf:type` with values that are all target classes of the shape; (iii) requires the predicate of a
+    subjects-of target of the shape; or (iv) is reached through a required triple pattern whose predicate is that of an
+    objects-of target of the shape. A shape that does not describe a star pattern says nothing about the nodes it asks
+    for: it neither supports nor prevents the rejection of the star pattern, and its matches count as on an open shape
+    ([[#algorithm-steps]], step 4).
+    <div class=example>
+    A closed shape that describes `ex:Alice` only.
+    ```turtle
+    ex:AliceShape a sh:NodeShape;
+        sh:targetNode ex:Alice;
+        sh:closed true;
+        sh:property [
+            sh:path ex:name;
+        ].
+    ```
+    Star patterns compared with `ex:AliceShape`, each on its own.
+    ```sparql
+    ex:Alice ex:latitude ?latitude.  # described: rejected
+    ex:Bob ex:latitude ?latitude.    # not described: weakly rejected
+    ?x ex:latitude ?latitude.        # not described: weakly rejected
+    ```
+    The shape forbids `ex:latitude` for `ex:Alice`, which it describes, so the first star pattern is [=rejected=]. It
+    says nothing about `ex:Bob`, nor about the nodes that `?x` may stand for, so the other two are [=weakly rejected=].
+    </div>
+
+The Boolean relation <math><mi>Q</mi><msub><mo>⊑</mo><mi>qs</mi></msub><mi>S</mi></math> from
+[[TRAVELING-WITH-A-MAP]] establishes query relevance when at least one [=star pattern=] of at least one [=graph star pattern=]
+of <math><mi>Q</mi></math>, taken as a root, is subsumed by the query obtained from shape <math><mi>S</mi></math>. This specification retains that local relation as the basis of a full
+match, but extends its Boolean output with partial-evidence classifications. In particular, [=contained=] below is deliberately
+stronger: it requires every normalized star pattern of the discovery input to be subsumed by at least one resource shape.
+
+This specification departs from [[TRAVELING-WITH-A-MAP]] in two respects:
+
+**Open shapes are graded instead of being treated as unconstrained.** [[TRAVELING-WITH-A-MAP]] translates an open shape into a query
+over the entire knowledge graph, on the grounds that such a shape imposes only the minimal constraints its data must satisfy;
+subsumption by an open shape is consequently always satisfied. That treatment is appropriate for link pruning, where the only
+question is whether a resource may be skipped. Discovery instead has to rank resources that cannot be excluded, so this
+specification distinguishes degrees of partial evidence over open shapes: [=aligned=] when some of the input is positively
+covered, and [=weakly rejected=] when none of it is but the shape does not exclude it either. The complete scale is defined in
+[[#discovery-result]]. Only [=rejected=] carries the exclusion force of the Boolean relation.
+
+**Resource shapes are not translated into queries.** [[TRAVELING-WITH-A-MAP]] compares two queries, having obtained
+<math><msub><mi>Q</mi><mi>s</mi></msub><mo>=</mo><mi>T</mi><mrow><mo stretchy="false">(</mo><mi>S</mi><mo stretchy="false">)</mo></mrow></math> from the shape. This specification compares a
+query against shape constraints directly, as a [=normalized shape=] ([[#algorithm-steps]], step 2). The translation to a query,
+the [=input-shape translation=], is applied only to an [=input shape=], to obtain its [=normalized input=]. The comparison is otherwise
+the same relation, and the direction is fixed: the input is the source and the resource shapes are the candidates.
+
+## Logical steps ## {#algorithm-steps}
+
+Given the inputs described in [[#algorithm-inputs]], the algorithm proceeds as follows:
+
+1. **Normalize the input constraints** into the [=normalized input=].
+    1. An [=input query=] is parsed into a [=normalized input=], as defined in [[#algorithm-preliminaries]], whose
+        [=triple patterns=] are grouped by subject into [=star patterns=]. When the object of a triple pattern is also the
+        subject of another star pattern, the latter is recorded as a dependency of the former. Constructs outside the
+        supported profile ([[#algorithm-profile]]) are discarded, as specified in [[#out-of-profile]].
+    2. An [=input shape=] is represented as a [=normalized shape=] <math><mi>S</mi></math>, as any SHACL shape is, and
+        translated to the normalized input <math><mi>T</mi><mrow><mo stretchy="false">(</mo><mi>S</mi><mo stretchy="false">)</mo></mrow></math> by the [=input-shape translation=]. Its [=shape targets=] that
+        cannot be translated are discarded ([[#out-of-profile]]).
+    3. A triple pattern whose predicate is a variable is an <dfn>unrestricted triple pattern</dfn>. It yields no
+        [=star pattern=], because a [=shape=] constrains named predicates, but it asks for every triple of a resource.
+        An input whose triple patterns are all unrestricted is therefore [=contained=] by any [=resource shape=], and every
+        resource shape must be marked visitable; without any resource shape, step 4.5 applies: the input is maximally unselective, which is a property of the input and not
+        a failure to assess it.
+    4. Normalization must otherwise yield at least one [=star pattern=]. An input that yields none and contains no
+        [=unrestricted triple pattern=] never asks the resource for data — its answer is the same whichever resource is
+        considered — so relevance is undefined and a client must not assign it a [=discovery result=]. An empty `WHERE`
+        clause, a body of only `VALUES` or `FILTER`, and a body left empty after discarding out-of-profile constructs
+        ([[#out-of-profile]]) are of this kind.
+2. **Normalize the resource shapes.** Each [=resource shape=], and each shape it reaches through `sh:node`, becomes a
+    [=normalized shape=]. A resource shape compared with a star pattern directly, rather than reached through `sh:node`, is
+    used on its own, so its [=shape body=] includes the [=implied property constraints=] of its [=shape targets=].
+3. **Bind star patterns to resource shapes.** For every normalized star pattern and every resource shape, the algorithm:
+    1. computes [=pattern-shape matches=] for predicates and supported object constraints;
+    2. checks compatible datatype, class, numeric-bound, and regular-expression constraints;
+    3. recursively evaluates dependent star patterns against referenced shapes, while tracking visited dependencies to terminate cycles.
+          A [=star-pattern dependency=] that is not established is <dfn>refuted</dfn> only when the referenced shape leaves a
+          required nested triple pattern unmatched while being closed, or yields a [=negative contradiction=]. When the
+          referenced shape is open and merely does not declare what the nested pattern asks for, the dependency is undecided rather than
+          refuted: the predicate of the referring triple pattern still matched the resource shape, which step 4 counts as a
+          partial match. A shape reached from a resource shape through `sh:node`, directly or transitively, also governs the
+          nested star pattern it resolves: step 4 must classify that pattern against it as against a [=resource shape=],
+          whether or not it is one;
+    4. evaluates `UNION` or SHACL disjunction branches; and
+    5. checks whether retained filters contradict the resource shape constraints. A filter that cannot be decided from shape
+          information alone must not cause rejection; a provable contradiction prevents that shape from contributing a match; and
+    6. checks for a [=negative contradiction=]. A resource shape that forbids the predicate of a required triple pattern, or
+          requires the predicate of a [=negated triple pattern=], must not contribute a match, and must not be counted as an
+          open shape in step 4, because it establishes incompatibility rather than remaining silent about the property.
+4. **Classify each star pattern.** Assign the first applicable result in the following order. A resource shape that does
+    not [=describes|describe=] the star pattern counts as open for it, and the triples of a star pattern include those of its
+    [=branch star patterns=].
+    1. [=contained=], if a resource shape subsumes the root star pattern with all its required nested patterns, and each of
+        its non-empty [=branch star patterns=] is subsumed by that resource shape or by another resource shape of the same
+        candidate resource;
+    2. [=aligned=], if at least one triple in the root star pattern binds to an open resource shape;
+    3. [=unaligned=], if a root triple binds only to a closed resource shape, or if only a nested star pattern binds. A root
+        triple whose predicate matched a closed resource shape but whose [=star-pattern dependency=] was undecided rather than
+        [=refuted=] counts as binding for this purpose;
+    4. [=weakly rejected=], if no triple binds and at least one resource shape that [=describes=] the star pattern is
+        open, or no resource shape describes it; or
+    5. [=rejected=], if no triple binds and every resource shape that [=describes=] the star pattern, of which there is at
+        least one, is closed or yields a [=negative contradiction=], or there is no resource shape at all. A star pattern
+        must not be [=rejected=] on the strength of shapes that do not describe it.
+5. **Aggregate the result.** The result for the complete input is the least favorable result assigned to any of its star patterns,
+    according to the ordering defined in [[#discovery-result]]. Consequently, the complete input is [=contained=] only when every
+    star pattern is [=contained=].
+
+The algorithm returns a [=discovery result=] containing the aggregate result, the result and matching shape IRIs for each
+star pattern, the corresponding predicate-level bindings, and a visit indication for every resource shape. A resource shape
+is marked as visitable when at least one input triple pattern binds to it, which includes a triple pattern whose
+predicate matched while its [=star-pattern dependency=] is undecided (step 3.3). This indication is independent from the aggregate
+result and may be used by a client to decide whether to retrieve data associated with the shape.
+
+## Supported constraint profile ## {#algorithm-profile}
+
+Conforming implementations must document the SPARQL and SHACL fragment they evaluate. The reference implementation supports:
+
+- SPARQL basic triple patterns with IRI predicates; `OPTIONAL`; `UNION`; object-variable substitution from `VALUES`;
+    negated property sets; the `?`, `*`, and `+` path cardinality forms over an IRI or a negated property set; and
+    alternative paths over these, over sequence paths, and over inverse paths. A sequence or inverse path outside an
+    alternative path is rewritten into triple patterns by the SPARQL algebra [[SPARQL11-QUERY]];
+- `FILTER NOT EXISTS`, `FILTER(!EXISTS …)`, and `MINUS` over a single triple pattern, as [=negated triple patterns=];
+- conservative `FILTER` compatibility for equality and inequality comparisons, numeric bounds, conjunction, disjunction,
+    and regular expressions; an undecidable expression produces unknown evidence and must not produce rejection; and
+- SHACL property paths represented by IRIs, `sh:closed`, `sh:node`, `sh:class`, `sh:datatype`, `sh:or`, `sh:xone`,
+    numeric bounds, `sh:pattern` with optional flags, and both `sh:maxCount 0` and `sh:not` over a property shape whose
+    only parameters are `sh:path` and `sh:minCount 1`, each of which yields a [=negative property constraint=]; `sh:ignoredProperties` of a closed shape; and the [[SHACL]] targets
+    `sh:targetNode`, `sh:targetClass`, implicit class targets, `sh:targetSubjectsOf`, and `sh:targetObjectsOf`
+    ([=shape targets=]), with class targets compared by IRI only.
+
+The reference implementation records path and SHACL cardinalities, reading an absent `sh:minCount` as zero and an absent
+`sh:maxCount` as unbounded, as [[SHACL]] does. It treats a minimum cardinality of zero as optional, and a minimum of at
+least one in the shape body as requiring the property for [=negated triple patterns=], but does not otherwise compare
+cardinality ranges during binding. It keeps at most one of `sh:class`, `sh:node`, and `sh:datatype` for a path,
+in that order of precedence, keeps numeric bounds and `sh:pattern` only together with `sh:datatype`, and applies a
+`VALUES` restriction to object variables only. Each of these omissions drops a constraint of a resource shape or of the
+input, so it can only over-estimate relevance. `sh:not` in any other form, which is ignored, SHACL property shapes whose
+path is not an IRI, and the other SPARQL property paths, such as a cardinality form over a sequence, are outside the
+supported profile.
+
+Note: This specification does not define the use of ShEx [[SHEX-PRIMER]] to describe resource content. The reference implementation
+additionally accepts ShEx shapes and normalizes them to the same [=normalized shape=] representation, but only the SHACL
+fragment listed above is in scope here.
+
+### Handling constructs outside the profile ### {#out-of-profile}
+
+A construct outside the supported profile must be **discarded** during normalization: it must not contribute [=triple patterns=]
+to the [=normalized input=]. In particular, a client must discard `MINUS` and `NOT EXISTS` graph patterns that do not form
+a [=negated triple pattern=], `SERVICE` clauses, sub-`SELECT`s and aggregates, `BIND`, and the property paths outside the
+supported profile, each as a whole. A discarded `MINUS` keeps its left operand, and a discarded aggregate or `BIND` the
+graph pattern it applies to. An expression bound on top of the whole graph pattern, such as one of the `SELECT` clause,
+constrains no triple pattern, so discarding it does not approximate the input. Any other `EXISTS` or `NOT EXISTS` expression is discarded by treating it as undecidable: the rest of the
+`FILTER` expression that contains it is still evaluated, but the existence test itself must not cause rejection.
+
+Note: Outside the form of a [=negated triple pattern=], `MINUS` and `NOT EXISTS` no longer remove the same solutions, and
+shape constraints cannot decide either of them. A `MINUS` that shares no variable with its left operand removes nothing,
+whereas a `NOT EXISTS` whose subject is unbound tests the whole resource. A constant object, or one bound by the group,
+restricts the negation to particular values, which the supported profile cannot compare.
+
+Note: An [=unrestricted triple pattern=] is not a discarded construct. It contributes no [=star pattern=], but it does express
+a constraint — that the resource holds triples — which every resource satisfies. See [[#algorithm-steps]].
+
+Discarding a construct removes constraints from the input, so the resulting [=discovery result=] is computed over a sub-input
+of the one given. This can only over-estimate relevance; it can never cause a relevant resource to be classified lower than it
+would otherwise be, and therefore preserves the guarantee stated in [[#discovery-result]]. Retaining such a construct as an
+ordinary conjunctive pattern must be avoided, because `MINUS` and `SERVICE` patterns describe, respectively, solutions to
+exclude and data held elsewhere; treating them as required patterns changes the result in both directions.
+
+A client should report which constructs it discarded, including those inside a `UNION` branch, existence tests treated as
+undecidable, and the [=shape targets=], `sh:not` values, and property shapes whose path is not an IRI of an
+[=input shape=] that could not be translated, so that a consumer can tell that the result approximates the input.
+If discarding leaves no [=star pattern=] at all, the rule in [[#algorithm-steps]] applies and no [=discovery result=] is
+produced.
+
+
+# Discovery result # {#discovery-result}
+
+A <dfn id="discovery-result-definition">discovery result</dfn> expresses the degree to which a candidate resource's shapes satisfy the input constraints.
+The following result values are ordered from highest to lowest relevance:
+
+<table class="def">
+    <thead>
+        <tr>
+            <th>Result</th>
+            <th>Meaning</th>
+        </tr>
+    </thead>
+    <tbody>
+        <tr>
+            <td><dfn>contained</dfn> (<code>CONTAINED</code>)</td>
+            <td>Every input star pattern, including its required nested patterns, is fully covered by the resource shapes.</td>
+        </tr>
+        <tr>
+            <td><dfn>aligned</dfn> (<code>ALIGNED</code>)</td>
+            <td>The input is not contained, but at least one root triple pattern matches an open resource shape. Because the shape is open, unmatched properties do not establish incompatibility.</td>
+        </tr>
+        <tr>
+            <td><dfn>unaligned</dfn> (<code>UNALIGNED</code>)</td>
+            <td>The input is neither contained nor aligned, but a root triple pattern matches a closed resource shape, or a match exists only in a nested star pattern. A predicate that a resource shape declares but whose [=star-pattern dependency=] was undecided rather than [=refuted=] counts as such a match.</td>
+        </tr>
+        <tr>
+            <td><dfn>weakly rejected</dfn> (<code>WEAKLY_REJECTED</code>)</td>
+            <td>No triple pattern matches, but at least one resource shape that [=describes=] the star pattern is open, or none describes it. The absence of a declared property is therefore not definitive evidence of incompatibility.</td>
+        </tr>
+        <tr>
+            <td><dfn>rejected</dfn> (<code>REJECTED</code>)</td>
+            <td>No triple pattern matches and every resource shape that [=describes=] the star pattern, of which there is at least one, is closed or contradicts it by forbidding a required predicate or requiring the predicate of a [=negated triple pattern=] (a [=negative contradiction=]), or there is no resource shape at all.</td>
+        </tr>
+    </tbody>
+</table>
+
+The relevance ordering is:
+
+<p class="equation"><code>CONTAINED &gt; ALIGNED &gt; UNALIGNED &gt; WEAKLY_REJECTED &gt; REJECTED</code>.</p>
+
+For an input containing multiple star patterns, the aggregate result must be the lowest result in this ordering among all
+per-star-pattern results. A discovery client should order returned resources by this aggregate result. Resources with equal
+aggregate results may be ordered using application-specific criteria. A client may omit [=rejected=] resources from the returned
+subset, but must preserve their classification when they are included. Omitting them does not discard a resource that could have
+satisfied the input constraints: [=rejected=] is assigned only when every [=resource shape=] that [=describes=] the star
+pattern is closed or yields a [=negative contradiction=], and in both cases the shape positively establishes that no
+conforming node satisfies the star pattern: a required property is absent, or the property of a [=negated triple pattern=]
+is present. A shape with [=shape targets=] only describes a star pattern whose matching nodes are all its focus nodes, so its
+constraints do apply to them.
+An open shape reached only through
+`sh:node` therefore prevents [=rejected=] just as an open [=resource shape=] does, unless it yields a
+[=negative contradiction=].
+A client must not omit resources classified [=weakly rejected=] on the same grounds, because an open shape that simply does not
+declare a property is not evidence that the property is absent.
+
+The per-star-pattern details and visit indications are supporting evidence rather than additional relevance degrees. In particular,
+a resource shape may be marked as visitable after a partial binding even when the resource's aggregate result is [=unaligned=].
+
+A [=discovery result=] computed from an input from which constructs were discarded ([[#out-of-profile]]) approximates a sub-input
+of the one given, and should be reported together with the list of discarded constructs.
+
+Note: The reference implementation currently exposes the misspelled identifier <code>UNALINGED</code> for
+<code>UNALIGNED</code>. These identifiers denote the same result; serializations defined by this specification should use
+<code>UNALIGNED</code>.
+
