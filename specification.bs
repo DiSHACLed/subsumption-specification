@@ -768,7 +768,7 @@ produced.
 # Subsumption result # {#subsumption-result}
 
 A <dfn id="subsumption-result-definition" export>subsumption result</dfn> expresses the degree to which a candidate resource's shapes satisfy the input constraints.
-The following result values are ordered from highest to lowest relevance:
+The following result values are ordered from strongest to weakest match:
 
 <table class="def">
     <thead>
@@ -801,17 +801,17 @@ The following result values are ordered from highest to lowest relevance:
     </tbody>
 </table>
 
-The relevance ordering is:
+The ordering of the results is:
 
 <p class="equation"><code>CONTAINED &gt; ALIGNED &gt; UNALIGNED &gt; WEAKLY_REJECTED &gt; REJECTED</code>.</p>
 
 For an input containing multiple star patterns, the aggregate result must be the lowest result in this ordering among all
 per-star-pattern results.
 
-A [=client=] should order returned resources by this aggregate result. Resources with equal
-aggregate results may be ordered using application-specific criteria. A client may omit [=rejected=] resources from the returned
-subset, but must preserve their classification when they are included. Omitting them does not discard a resource that could have
-satisfied the input constraints, by the following <dfn export>rejection guarantee</dfn>: [=rejected=] is assigned only when every [=resource shape=] that [=describes=] the star
+How a [=client=] uses these results, for instance to order or to filter resources, is up to the application of the
+algorithm; [[DISHACLED-SHAPE-ANNOTATION]] defines it for discovery over DCAT-AP catalogs. Such applications can rely on the
+following <dfn export>rejection guarantee</dfn>: a resource whose result is [=rejected=] could not have satisfied the input
+constraints. The result [=rejected=] is assigned only when every [=resource shape=] that [=describes=] the star
 pattern is closed or yields a [=negative contradiction=], and in both cases the shape positively establishes that no
 conforming node satisfies the star pattern: a required property is absent, or the property of a [=negated triple pattern=]
 is present. A shape with [=shape targets=] only describes a star pattern whose matching nodes are all its focus nodes, so its
@@ -819,7 +819,8 @@ constraints do apply to them.
 An open shape reached only through
 `sh:node` therefore prevents [=rejected=] just as an open [=resource shape=] does, unless it yields a
 [=negative contradiction=].
-A client must not omit resources classified [=weakly rejected=] on the same grounds, because an open shape that simply does not
+
+A [=weakly rejected=] result carries no such guarantee, because an open shape that simply does not
 declare a property is not evidence that the property is absent.
 
 The per-star-pattern details and visit indications are supporting evidence rather than additional relevance degrees. In particular,
