@@ -85,7 +85,7 @@ described data is published or found.
 It currently defines one relation, *query-shape subsumption* ([[#algorithm]]): to what degree the SHACL shapes that describe
 an RDF [=resource=] cover a given SHACL shape or SPARQL query. The result is a graded [=subsumption result=]
 ([[#subsumption-result]]) rather than a Boolean one.
-The DiSHACLed DCAT shape annotation specification [[DISHACLED-SHAPE-ANNOTATION]] outlines how a client uses this relation
+The DiSHACLed DCAT shape annotation specification [[DISHACLED-SHAPE-ANNOTATION]] specifies how a client uses this relation
 to discover the datasets and data services of DCAT-AP catalogs that are relevant to a user's constraints.
 
 Issue: Further subsumption relations, such as subsumption between SHACL shapes, are to be specified here as well,
