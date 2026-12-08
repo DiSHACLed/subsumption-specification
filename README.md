@@ -3,4 +3,4 @@ Specification of subsumption relations between formal descriptions of RDF data (
 
 Reference implementation: [query-shape-matching-algorithm](https://github.com/DiSHACLed/query-shape-matching-algorithm).
 
-Extracted, with the DCAT shape annotation specification, from [discovery-specification](https://github.com/DiSHACLed/discovery-specification), which they replace; the commits that touched this content keep their history here, each with an `Extracted-from:` trailer naming its original commit.
+Extracted, with the DCAT shape annotation specification, from discovery-specification, which they replace and whose original history is kept under the tag [`discovery-specification-final`](https://github.com/DiSHACLed/dcat-shape-annotation-specification/tree/discovery-specification-final) of the renamed repository; the commits that touched this content keep their history here, each with an `Extracted-from:` trailer naming its original commit.
