@@ -1,4 +1,4 @@
-name: Build discovery spec
+name: Build subsumption spec
 on:
   workflow_dispatch: {}
   pull_request: {}

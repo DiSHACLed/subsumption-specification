@@ -1,14 +1,27 @@
 <pre class='metadata'>
-Title: DiSHACLed Dataset and Data Service Discovery
-Shortname: DiSHACLed-Discovery
+Title: DiSHACLed Subsumption
+Shortname: DiSHACLed-Subsumption
 Level: 1
 Status: LD
 Markup Shorthands: markdown yes
 Default Biblio Status: snapshot
-URL: https://dishacled.github.io/discovery-specification/
-Repository: https://github.com/DiSHACLed/discovery-specification/
+URL: https://dishacled.github.io/subsumption-specification/
+Repository: https://github.com/DiSHACLed/subsumption-specification/
 Editor: Julián Rojas, Ghent University - imec http://idlab.ugent.be/, julianandres.rojasmelendez@ugent.be
-Abstract: This specification defines an algorithm and the logical processes for a client application to discover a (set of) RDF dataset(s) and/or data service(s) from one or more DCAT-AP data catalogs, based on a given input SHACL shape or SPARQL query.
+Abstract: This specification defines subsumption relations between formal descriptions of RDF data, such as SPARQL queries and SHACL shapes, and the algorithms to assess them. It currently specifies a query-shape subsumption algorithm that determines to what degree the SHACL shapes describing an RDF resource cover a given SHACL shape or SPARQL query.
+</pre>
+
+<pre class='biblio'>
+{
+    "DISHACLED-DISCOVERY": {
+    "authors": [
+        "Julián Rojas"
+    ],
+    "href": "https://dishacled.github.io/discovery-specification/",
+    "title": "DiSHACLed Dataset and Data Service Discovery",
+    "status": "LD"
+  }
+}
 </pre>
 
 <pre class='biblio'>
@@ -61,14 +74,76 @@ Abstract: This specification defines an algorithm and the logical processes for 
 
 <link rel="stylesheet" href="https://fred-wang.github.io/MathFonts/LatinModern/mathfonts.css" />
 
-# Algorithm specification # {#algorithm}
+# Introduction # {#introduction}
 
-This section defines a <dfn>query-shape subsumption algorithm</dfn> that aims to determine the <i>relevance</i> 
+Applications that select, combine, or traverse RDF data often need to know whether data described in one formal way
+also satisfies constraints expressed in another: whether a dataset whose content is described by SHACL [[!SHACL]] shapes
+can answer a SPARQL [[!SPARQL11-QUERY]] query, or whether the output of one data service fits the input of another.
+This specification defines such subsumption relations, and the algorithms that assess them, independently of how the
+described data is published or found.
+
+It currently defines one relation, *query-shape subsumption* ([[#algorithm]]): to what degree the SHACL shapes that describe
+an RDF [=resource=] cover a given SHACL shape or SPARQL query. The result is a graded [=subsumption result=]
+([[#subsumption-result]]) rather than a Boolean one.
+The DiSHACLed discovery specification [[DISHACLED-DISCOVERY]] uses this relation to rank the datasets and data services
+of DCAT-AP catalogs against a user's constraints.
+
+Issue: Further subsumption relations, such as subsumption between SHACL shapes, are to be specified here as well,
+and to be supported by the implementation.
+
+The reference implementation of query-shape subsumption is
+[query-shape-matching-algorithm](https://github.com/DiSHACLed/query-shape-matching-algorithm).
+
+## Document Conventions ## {#conventions}
+
+Within this document, the following namespace prefix bindings are used:
+
+<table class='def'>
+    <tbody>
+        <tr>
+            <th><strong>Prefix</strong></th>
+            <th><strong>Namespace IRI</strong></th>
+            <th><strong>Description</strong></th>
+        </tr>
+        <tr>
+            <td>rdf:</td>
+            <td><a href='http://www.w3.org/1999/02/22-rdf-syntax-ns#'>http://www.w3.org/1999/02/22-rdf-syntax-ns#</a></td>
+            <td>[[!RDF11-CONCEPTS]]</td>
+        </tr>
+        <tr>
+            <td>rdfs:</td>
+            <td><a href='http://www.w3.org/2000/01/rdf-schema#'>http://www.w3.org/2000/01/rdf-schema#</a></td>
+            <td>[[!RDF11-SCHEMA]]</td>
+        </tr>
+        <tr>
+            <td>sh:</td>
+            <td><a href='http://www.w3.org/ns/shacl#'>http://www.w3.org/ns/shacl#</a></td>
+            <td>[[!SHACL]]</td>
+        </tr>
+        <tr>
+            <td>xsd:</td>
+            <td><a href='http://www.w3.org/2001/XMLSchema#'>http://www.w3.org/2001/XMLSchema#</a></td>
+            <td>[[!XMLSCHEMA11-2]]</td>
+        </tr>
+    </tbody>
+</table>
+
+## Terminology ## {#terminology}
+
+- <dfn>Shape</dfn> refers to a [[!SHACL]] `sh:NodeShape` that formally describes constraints over RDF data.
+- <dfn>Resource</dfn> refers to a source of RDF data, such as an RDF dataset or a data service, whose content is described
+    by one or more [=shapes=], its [=resource shapes=]. In [[DISHACLED-DISCOVERY]], resources are the DCAT datasets,
+    distributions, and data services listed in a catalog.
+- <dfn>Client</dfn> refers to an application that implements the [[#algorithm]], such as a discovery client [[DISHACLED-DISCOVERY]].
+
+# Query-shape subsumption algorithm # {#algorithm}
+
+This section defines a <dfn export>query-shape subsumption algorithm</dfn> that aims to determine the <i>relevance</i> 
 of an RDF [=resource=], described by a set of [=resource shapes=], 
-towards a given set of formal constraints, expressed in the form of an [=input SHACL shape=] or an [=input SPARQL query=].
+towards a given set of formal constraints, expressed in the form of an [=input shape=] or an [=input query=].
 The algorithm decomposes the given input constraints into [=star patterns=] and compares each pattern with the
 constraints expressed by the resource shapes. The result is expressed in the form of a qualified degree
-that indicates whether the resource shapes contain, partially align with, or reject the input constraints ([[#discovery-result]]).
+that indicates whether the resource shapes contain, partially align with, or reject the input constraints ([[#subsumption-result]]).
 
 First, the inputs of the algorithm and the way it handles each kind of input are described,
 followed by a set of preliminary concepts and the logical steps taken by the algorithm.
@@ -78,10 +153,14 @@ followed by a set of preliminary concepts and the logical steps taken by the alg
 The algorithm accepts the following inputs:
 
 1. exactly one of
-    - an <dfn>input shape</dfn>: the user-provided SHACL shape defining the discovery constraints; or
-    - an <dfn>input query</dfn>: the user-provided SPARQL query defining the discovery constraints; and
-2. the <dfn>resource shapes</dfn>: the SHACL shapes extracted for a candidate RDF [=resource=] in [[#extract-shapes]] that
-    remain after role-based filtering, as determined in [[#resource-relevance]]. Role-based filtering can leave none.
+    - an <dfn>input shape</dfn>: a user-provided SHACL shape defining the constraints to assess; or
+    - an <dfn>input query</dfn>: a user-provided SPARQL query defining the constraints to assess;
+2. the <dfn export>resource shapes</dfn>: the SHACL shapes that describe the candidate [=resource=] and decide its result.
+    The [=client=] determines this set, which can be empty: [[DISHACLED-DISCOVERY]], for instance, uses the shapes that a
+    catalog associates with the resource and that remain after role-based filtering; and
+3. the <dfn export>available shapes</dfn>: the shapes in which the `sh:node` references of the resource shapes, direct or
+    transitive, are resolved. They include the resource shapes, and may include shapes that are not resource shapes,
+    such as shapes that a client left out of the resource shapes but that a resource shape still references.
 
 The algorithm evaluates both kinds of input in the same way. Its first step ([[#algorithm-steps]], brings either
 of them into a common form, the [=normalized input=] defined in [[#algorithm-preliminaries]], 
@@ -539,17 +618,17 @@ The Boolean relation <math><mi>Q</mi><msub><mo>⊑</mo><mi>qs</mi></msub><mi>S</
 [[TRAVELING-WITH-A-MAP]] establishes query relevance when at least one [=star pattern=] of at least one [=graph star pattern=]
 of <math><mi>Q</mi></math>, taken as a root, is subsumed by the query obtained from shape <math><mi>S</mi></math>. This specification retains that local relation as the basis of a full
 match, but extends its Boolean output with partial-evidence classifications. In particular, [=contained=] below is deliberately
-stronger: it requires every normalized star pattern of the discovery input to be subsumed by at least one resource shape.
+stronger: it requires every normalized star pattern of the input to be subsumed by at least one resource shape.
 
 This specification departs from [[TRAVELING-WITH-A-MAP]] in two respects:
 
 **Open shapes are graded instead of being treated as unconstrained.** [[TRAVELING-WITH-A-MAP]] translates an open shape into a query
 over the entire knowledge graph, on the grounds that such a shape imposes only the minimal constraints its data must satisfy;
 subsumption by an open shape is consequently always satisfied. That treatment is appropriate for link pruning, where the only
-question is whether a resource may be skipped. Discovery instead has to rank resources that cannot be excluded, so this
+question is whether a resource may be skipped. Discovery [[DISHACLED-DISCOVERY]] instead has to rank resources that cannot be excluded, so this
 specification distinguishes degrees of partial evidence over open shapes: [=aligned=] when some of the input is positively
 covered, and [=weakly rejected=] when none of it is but the shape does not exclude it either. The complete scale is defined in
-[[#discovery-result]]. Only [=rejected=] carries the exclusion force of the Boolean relation.
+[[#subsumption-result]]. Only [=rejected=] carries the exclusion force of the Boolean relation.
 
 **Resource shapes are not translated into queries.** [[TRAVELING-WITH-A-MAP]] compares two queries, having obtained
 <math><msub><mi>Q</mi><mi>s</mi></msub><mo>=</mo><mi>T</mi><mrow><mo stretchy="false">(</mo><mi>S</mi><mo stretchy="false">)</mo></mrow></math> from the shape. This specification compares a
@@ -576,10 +655,10 @@ Given the inputs described in [[#algorithm-inputs]], the algorithm proceeds as f
         a failure to assess it.
     4. Normalization must otherwise yield at least one [=star pattern=]. An input that yields none and contains no
         [=unrestricted triple pattern=] never asks the resource for data — its answer is the same whichever resource is
-        considered — so relevance is undefined and a client must not assign it a [=discovery result=]. An empty `WHERE`
+        considered — so relevance is undefined and a client must not assign it a [=subsumption result=]. An empty `WHERE`
         clause, a body of only `VALUES` or `FILTER`, and a body left empty after discarding out-of-profile constructs
         ([[#out-of-profile]]) are of this kind.
-2. **Normalize the resource shapes.** Each [=resource shape=], and each shape it reaches through `sh:node`, becomes a
+2. **Normalize the resource shapes.** Each [=resource shape=], and each shape it reaches through `sh:node`, resolved among the [=available shapes=], becomes a
     [=normalized shape=]. A resource shape compared with a star pattern directly, rather than reached through `sh:node`, is
     used on its own, so its [=shape body=] includes the [=implied property constraints=] of its [=shape targets=].
 3. **Bind star patterns to resource shapes.** For every normalized star pattern and every resource shape, the algorithm:
@@ -615,10 +694,10 @@ Given the inputs described in [[#algorithm-inputs]], the algorithm proceeds as f
         least one, is closed or yields a [=negative contradiction=], or there is no resource shape at all. A star pattern
         must not be [=rejected=] on the strength of shapes that do not describe it.
 5. **Aggregate the result.** The result for the complete input is the least favorable result assigned to any of its star patterns,
-    according to the ordering defined in [[#discovery-result]]. Consequently, the complete input is [=contained=] only when every
+    according to the ordering defined in [[#subsumption-result]]. Consequently, the complete input is [=contained=] only when every
     star pattern is [=contained=].
 
-The algorithm returns a [=discovery result=] containing the aggregate result, the result and matching shape IRIs for each
+The algorithm returns a [=subsumption result=] containing the aggregate result, the result and matching shape IRIs for each
 star pattern, the corresponding predicate-level bindings, and a visit indication for every resource shape. A resource shape
 is marked as visitable when at least one input triple pattern binds to it, which includes a triple pattern whose
 predicate matched while its [=star-pattern dependency=] is undecided (step 3.3). This indication is independent from the aggregate
@@ -673,22 +752,22 @@ restricts the negation to particular values, which the supported profile cannot 
 Note: An [=unrestricted triple pattern=] is not a discarded construct. It contributes no [=star pattern=], but it does express
 a constraint — that the resource holds triples — which every resource satisfies. See [[#algorithm-steps]].
 
-Discarding a construct removes constraints from the input, so the resulting [=discovery result=] is computed over a sub-input
+Discarding a construct removes constraints from the input, so the resulting [=subsumption result=] is computed over a sub-input
 of the one given. This can only over-estimate relevance; it can never cause a relevant resource to be classified lower than it
-would otherwise be, and therefore preserves the guarantee stated in [[#discovery-result]]. Retaining such a construct as an
+would otherwise be, and therefore preserves the [=rejection guarantee=] ([[#subsumption-result]]). Retaining such a construct as an
 ordinary conjunctive pattern must be avoided, because `MINUS` and `SERVICE` patterns describe, respectively, solutions to
 exclude and data held elsewhere; treating them as required patterns changes the result in both directions.
 
 A client should report which constructs it discarded, including those inside a `UNION` branch, existence tests treated as
 undecidable, and the [=shape targets=], `sh:not` values, and property shapes whose path is not an IRI of an
 [=input shape=] that could not be translated, so that a consumer can tell that the result approximates the input.
-If discarding leaves no [=star pattern=] at all, the rule in [[#algorithm-steps]] applies and no [=discovery result=] is
+If discarding leaves no [=star pattern=] at all, the rule in [[#algorithm-steps]] applies and no [=subsumption result=] is
 produced.
 
 
-# Discovery result # {#discovery-result}
+# Subsumption result # {#subsumption-result}
 
-A <dfn id="discovery-result-definition">discovery result</dfn> expresses the degree to which a candidate resource's shapes satisfy the input constraints.
+A <dfn id="subsumption-result-definition" export>subsumption result</dfn> expresses the degree to which a candidate resource's shapes satisfy the input constraints.
 The following result values are ordered from highest to lowest relevance:
 
 <table class="def">
@@ -700,23 +779,23 @@ The following result values are ordered from highest to lowest relevance:
     </thead>
     <tbody>
         <tr>
-            <td><dfn>contained</dfn> (<code>CONTAINED</code>)</td>
+            <td><dfn export>contained</dfn> (<code>CONTAINED</code>)</td>
             <td>Every input star pattern, including its required nested patterns, is fully covered by the resource shapes.</td>
         </tr>
         <tr>
-            <td><dfn>aligned</dfn> (<code>ALIGNED</code>)</td>
+            <td><dfn export>aligned</dfn> (<code>ALIGNED</code>)</td>
             <td>The input is not contained, but at least one root triple pattern matches an open resource shape. Because the shape is open, unmatched properties do not establish incompatibility.</td>
         </tr>
         <tr>
-            <td><dfn>unaligned</dfn> (<code>UNALIGNED</code>)</td>
+            <td><dfn export>unaligned</dfn> (<code>UNALIGNED</code>)</td>
             <td>The input is neither contained nor aligned, but a root triple pattern matches a closed resource shape, or a match exists only in a nested star pattern. A predicate that a resource shape declares but whose [=star-pattern dependency=] was undecided rather than [=refuted=] counts as such a match.</td>
         </tr>
         <tr>
-            <td><dfn>weakly rejected</dfn> (<code>WEAKLY_REJECTED</code>)</td>
+            <td><dfn export>weakly rejected</dfn> (<code>WEAKLY_REJECTED</code>)</td>
             <td>No triple pattern matches, but at least one resource shape that [=describes=] the star pattern is open, or none describes it. The absence of a declared property is therefore not definitive evidence of incompatibility.</td>
         </tr>
         <tr>
-            <td><dfn>rejected</dfn> (<code>REJECTED</code>)</td>
+            <td><dfn export>rejected</dfn> (<code>REJECTED</code>)</td>
             <td>No triple pattern matches and every resource shape that [=describes=] the star pattern, of which there is at least one, is closed or contradicts it by forbidding a required predicate or requiring the predicate of a [=negated triple pattern=] (a [=negative contradiction=]), or there is no resource shape at all.</td>
         </tr>
     </tbody>
@@ -727,10 +806,14 @@ The relevance ordering is:
 <p class="equation"><code>CONTAINED &gt; ALIGNED &gt; UNALIGNED &gt; WEAKLY_REJECTED &gt; REJECTED</code>.</p>
 
 For an input containing multiple star patterns, the aggregate result must be the lowest result in this ordering among all
-per-star-pattern results. A discovery client should order returned resources by this aggregate result. Resources with equal
-aggregate results may be ordered using application-specific criteria. A client may omit [=rejected=] resources from the returned
-subset, but must preserve their classification when they are included. Omitting them does not discard a resource that could have
-satisfied the input constraints: [=rejected=] is assigned only when every [=resource shape=] that [=describes=] the star
+per-star-pattern results.
+
+How a [=client=] uses these results, for instance to order or to filter resources, is defined by the application of the
+algorithm; [[DISHACLED-DISCOVERY]] defines it for discovery over DCAT-AP catalogs. Such applications can rely on the
+following guarantees.
+
+<dfn export>Rejection guarantee</dfn>: a [=rejected=] resource could not have satisfied the input constraints, so excluding
+it does not discard a relevant resource: [=rejected=] is assigned only when every [=resource shape=] that [=describes=] the star
 pattern is closed or yields a [=negative contradiction=], and in both cases the shape positively establishes that no
 conforming node satisfies the star pattern: a required property is absent, or the property of a [=negated triple pattern=]
 is present. A shape with [=shape targets=] only describes a star pattern whose matching nodes are all its focus nodes, so its
@@ -738,13 +821,14 @@ constraints do apply to them.
 An open shape reached only through
 `sh:node` therefore prevents [=rejected=] just as an open [=resource shape=] does, unless it yields a
 [=negative contradiction=].
-A client must not omit resources classified [=weakly rejected=] on the same grounds, because an open shape that simply does not
+
+A [=weakly rejected=] resource carries no such guarantee, because an open shape that simply does not
 declare a property is not evidence that the property is absent.
 
 The per-star-pattern details and visit indications are supporting evidence rather than additional relevance degrees. In particular,
 a resource shape may be marked as visitable after a partial binding even when the resource's aggregate result is [=unaligned=].
 
-A [=discovery result=] computed from an input from which constructs were discarded ([[#out-of-profile]]) approximates a sub-input
+A [=subsumption result=] computed from an input from which constructs were discarded ([[#out-of-profile]]) approximates a sub-input
 of the one given, and should be reported together with the list of discarded constructs.
 
 Note: The reference implementation currently exposes the misspelled identifier <code>UNALINGED</code> for
