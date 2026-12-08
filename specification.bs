@@ -8,6 +8,7 @@ Default Biblio Status: snapshot
 URL: https://dishacled.github.io/subsumption-specification/
 Repository: https://github.com/DiSHACLed/subsumption-specification/
 Editor: Julián Rojas, Ghent University - imec http://idlab.ugent.be/, julianandres.rojasmelendez@ugent.be
+Editor: Arthur Vercruysse, Ghent University - imec http://idlab.ugent.be/, arthur.vercruysse@ugent.be
 Abstract: This specification defines subsumption relations between formal descriptions of RDF data, such as SPARQL queries and SHACL shapes, and the algorithms to assess them. It currently specifies a query-shape subsumption algorithm that determines to what degree the SHACL shapes describing an RDF resource cover a given SHACL shape or SPARQL query.
 </pre>
 
