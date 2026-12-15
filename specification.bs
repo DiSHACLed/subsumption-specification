@@ -90,10 +90,12 @@ The DiSHACLed DCAT shape annotation specification [[DISHACLED-SHAPE-ANNOTATION]]
 to discover the datasets and data services of DCAT-AP catalogs that are relevant to a user's constraints.
 
 Issue: Further subsumption relations, such as subsumption between SHACL shapes, are to be specified here as well,
-and to be supported by the implementation.
+and to be supported by the implementation. Until then, [[DISHACLED-SHAPE-ANNOTATION]] approximates whether data of one
+shape satisfies another with query-shape subsumption, giving the latter as the [=input shape=] and the former as a
+[=resource shapes|resource shape=].
 
 The reference implementation of query-shape subsumption is
-[query-shape-matching-algorithm](https://github.com/DiSHACLed/query-shape-matching-algorithm).
+[subsumption-implementation](https://github.com/DiSHACLed/subsumption-implementation).
 
 ## Document Conventions ## {#conventions}
 
@@ -154,11 +156,12 @@ followed by a set of preliminary concepts and the logical steps taken by the alg
 The algorithm accepts the following inputs:
 
 1. exactly one of
-    - an <dfn>input shape</dfn>: a user-provided SHACL shape defining the constraints to assess; or
-    - an <dfn>input query</dfn>: a user-provided SPARQL query defining the constraints to assess;
+    - an <dfn>input shape</dfn>: a SHACL shape defining the constraints to assess, such as a shape provided by a user; or
+    - an <dfn>input query</dfn>: a SPARQL query defining the constraints to assess, such as a query provided by a user;
 2. the <dfn export>resource shapes</dfn>: the SHACL shapes that describe the candidate [=resource=] and decide its result.
     The [=client=] determines this set, which can be empty: [[DISHACLED-SHAPE-ANNOTATION]], for instance, uses the shapes that a
-    catalog associates with the resource and that remain after role-based filtering; and
+    catalog associates with one input or output of the resource and that remain after role-based filtering or, to find the
+    data services that accept data a user provides, the user's own shape; and
 3. the <dfn export>available shapes</dfn>: the shapes in which the `sh:node` references of the resource shapes, direct or
     transitive, are resolved. They include the resource shapes, and may include shapes that are not resource shapes,
     such as shapes that a client left out of the resource shapes but that a resource shape still references.
@@ -180,6 +183,10 @@ are therefore stated over a normalized input <math><mi>Q</mi></math>, whichever 
 each of them as a [=normalized shape=]. The direction of that comparison is fixed: the input is the source and the resource
 shapes are the candidates. An implementation must not reverse this orientation, since containment means that a
 resource shape covers the constraints expressed by the input.
+Which shapes play which part is up to the [=client=]: to assess whether data described by one shape satisfies the
+constraints of another, a client gives the latter as the [=input shape=] and the former as a resource shape.
+[[DISHACLED-SHAPE-ANNOTATION]] does so to find the data services that accept data a user provides, such as the next
+component of a pipeline.
 
 <div class=example>
 An [=input shape=] asking for places with a latitude, an optional name, and an address with a postal code.
