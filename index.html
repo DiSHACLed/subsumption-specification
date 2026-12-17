@@ -1490,7 +1490,7 @@ Possible extra rowspan handling
 </style>
   <meta content="Bikeshed version e0b165ae4, updated Mon Nov 2 15:16:49 2026 -0800" name="generator">
   <link href="https://dishacled.github.io/subsumption-specification/" rel="canonical">
-  <meta content="70765a3aec59d490cb2814b2bcda74e8049a83a3" name="revision">
+  <meta content="476acb64fad622723664c903961f5d9244fa39e3" name="revision">
   <meta content="dark light" name="color-scheme">
   <link href="https://fred-wang.github.io/MathFonts/LatinModern/mathfonts.css" rel="stylesheet">
 <style>/* Boilerplate: style-autolinks */
@@ -2212,14 +2212,13 @@ c-[il] { color: #000000 } /* Literal.Number.Integer.Long */
    <p data-fill-with="logo"></p>
    <h1 class="no-ref p-name" id="title">DiSHACLed Subsumption</h1>
    <h2 class="heading no-num no-ref no-toc settled" id="profile-and-date"><span class="content">Living Document,
-    <time class="dt-updated" datetime="2026-12-08">8 December 2026</time></span></h2>
+    <time class="dt-updated" datetime="2026-12-17">17 December 2026</time></span></h2>
    <div data-fill-with="spec-metadata">
     <dl>
      <dt>This version:
      <dd><a class="u-url" href="https://dishacled.github.io/subsumption-specification/">https://dishacled.github.io/subsumption-specification/</a>
      <dt>Issue Tracking:
      <dd><a href="https://github.com/DiSHACLed/subsumption-specification/issues/">GitHub</a>
-     <dd><a href="#issues-index">Inline In Spec</a>
      <dt class="editor">Editors:
      <dd class="editor h-card p-author vcard"><a class="email fn p-name u-email" href="mailto:julianandres.rojasmelendez@ugent.be">Julián Rojas</a> (<a class="org p-org" href="http://idlab.ugent.be/">Ghent University - imec</a>)
      <dd class="editor h-card p-author vcard"><a class="email fn p-name u-email" href="mailto:arthur.vercruysse@ugent.be">Arthur Vercruysse</a> (<a class="org p-org" href="http://idlab.ugent.be/">Ghent University - imec</a>)
@@ -2229,7 +2228,7 @@ c-[il] { color: #000000 } /* Literal.Number.Integer.Long */
    <p class="copyright" data-fill-with="copyright"><a href="http://creativecommons.org/publicdomain/zero/1.0/" rel="license"><img alt="CC0" height="15" src="https://licensebuttons.net/p/zero/1.0/80x15.png" width="80"></a>
 To the extent possible under law, the editors have waived all copyright
 and related or neighboring rights to this work.
-In addition, as of 8 December 2026,
+In addition, as of 17 December 2026,
 the editors have made this specification available under the
 <a href="https://www.openwebfoundation.org/the-agreements/the-owf-1-0-agreements-granted-claims/owfa-1-0" rel="license">Open Web Foundation Agreement Version 1.0</a>,
 which is available at https://www.openwebfoundation.org/the-agreements/the-owf-1-0-agreements-granted-claims/owfa-1-0.
@@ -2263,7 +2262,15 @@ Parts of this work may be from another specification document.  If so, those par
         <li><a href="#out-of-profile"><span class="secno">2.4.1</span> <span class="content">Handling constructs outside the profile</span></a>
        </ol>
      </ol>
-    <li><a href="#subsumption-result"><span class="secno">3</span> <span class="content">Subsumption result</span></a>
+    <li>
+     <a href="#shape-algorithm"><span class="secno">3</span> <span class="content">Shape-shape subsumption algorithm</span></a>
+     <ol class="toc">
+      <li><a href="#shape-algorithm-inputs"><span class="secno">3.1</span> <span class="content">Inputs</span></a>
+      <li><a href="#shape-algorithm-preliminaries"><span class="secno">3.2</span> <span class="content">Preliminaries</span></a>
+      <li><a href="#shape-algorithm-steps"><span class="secno">3.3</span> <span class="content">Logical steps</span></a>
+      <li><a href="#shape-out-of-profile"><span class="secno">3.4</span> <span class="content">Handling constructs outside the profile</span></a>
+     </ol>
+    <li><a href="#subsumption-result"><span class="secno">4</span> <span class="content">Subsumption result</span></a>
     <li><a href="#conformance"><span class="secno"></span> <span class="content">
     Conformance</span></a>
     <li>
@@ -2277,7 +2284,6 @@ Parts of this work may be from another specification document.  If so, those par
       <li><a href="#normative"><span class="secno"></span> <span class="content">Normative References</span></a>
       <li><a href="#informative"><span class="secno"></span> <span class="content">Non-Normative References</span></a>
      </ol>
-    <li><a href="#issues-index"><span class="secno"></span> <span class="content">Issues Index</span></a>
    </ol>
   </nav>
   <main>
@@ -2287,15 +2293,15 @@ also satisfies constraints expressed in another: whether a dataset whose content
 can answer a SPARQL <a data-link-type="biblio" href="#biblio-sparql11-query" title="SPARQL 1.1 Query Language">[SPARQL11-QUERY]</a> query, or whether the output of one data service fits the input of another.
 This specification defines such subsumption relations, and the algorithms that assess them, independently of how the
 described data is published or found.</p>
-   <p>It currently defines one relation, <em>query-shape subsumption</em> (<a href="#algorithm">§ 2 Query-shape subsumption algorithm</a>): to what degree the SHACL shapes that describe
-an RDF <a data-link-type="dfn" href="#resource" id="ref-for-resource">resource</a> cover a given SHACL shape or SPARQL query. The result is a graded <a data-link-type="dfn" href="#subsumption-result-definition" id="ref-for-subsumption-result-definition">subsumption result</a>
-(<a href="#subsumption-result">§ 3 Subsumption result</a>) rather than a Boolean one.
+   <p>It defines two relations. <em>Query-shape subsumption</em> (<a href="#algorithm">§ 2 Query-shape subsumption algorithm</a>) assesses to what degree the SHACL shapes that
+describe an RDF <a data-link-type="dfn" href="#resource" id="ref-for-resource">resource</a> cover a given SHACL shape or SPARQL query. <em>Shape-shape subsumption</em> (<a href="#shape-algorithm">§ 3 Shape-shape subsumption algorithm</a>)
+assesses to what degree data described by SHACL shapes satisfies the constraints of other SHACL shapes. Both results are a
+graded <a data-link-type="dfn" href="#subsumption-result-definition" id="ref-for-subsumption-result-definition">subsumption result</a> (<a href="#subsumption-result">§ 4 Subsumption result</a>) rather than a Boolean one.
 The DiSHACLed DCAT shape annotation specification <a data-link-type="biblio" href="#biblio-dishacled-shape-annotation" title="DiSHACLed DCAT Shape Annotation">[DISHACLED-SHAPE-ANNOTATION]</a> specifies how a client uses this relation
-to discover the datasets and data services of DCAT-AP catalogs that are relevant to a user’s constraints.</p>
-   <p class="issue" id="issue-fd39a8f2"><a class="self-link" href="#issue-fd39a8f2"></a> Further subsumption relations, such as subsumption between SHACL shapes, are to be specified here as well,
-and to be supported by the implementation.</p>
-   <p>The reference implementation of query-shape subsumption is
-<a href="https://github.com/DiSHACLed/query-shape-matching-algorithm">query-shape-matching-algorithm</a>.</p>
+to discover the datasets and data services of DCAT-AP catalogs that are relevant to a user’s constraints: query-shape
+subsumption for a SPARQL query, and shape-shape subsumption for a SHACL shape.</p>
+   <p>The reference implementation of both relations is
+<a href="https://github.com/DiSHACLed/subsumption-implementation">subsumption-implementation</a>.</p>
    <h3 class="heading settled" data-level="1.1" id="conventions"><span class="secno">1.1. </span><span class="content">Document Conventions</span><a class="self-link" href="#conventions"></a></h3>
    <p>Within this document, the following namespace prefix bindings are used:</p>
    <table class="def">
@@ -2330,7 +2336,8 @@ and to be supported by the implementation.</p>
 by one or more <a data-link-type="dfn" href="#shape" id="ref-for-shape">shapes</a>, its <a data-link-type="dfn" href="#resource-shapes" id="ref-for-resource-shapes">resource shapes</a>. In <a data-link-type="biblio" href="#biblio-dishacled-shape-annotation" title="DiSHACLed DCAT Shape Annotation">[DISHACLED-SHAPE-ANNOTATION]</a>, resources are the DCAT datasets,
 distributions, and data services listed in a catalog.</p>
     <li data-md>
-     <p><dfn class="dfn-paneled" data-dfn-type="dfn" data-noexport id="client">Client</dfn> refers to an application that implements the <a href="#algorithm">§ 2 Query-shape subsumption algorithm</a>, such as a discovery client <a data-link-type="biblio" href="#biblio-dishacled-shape-annotation" title="DiSHACLed DCAT Shape Annotation">[DISHACLED-SHAPE-ANNOTATION]</a>.</p>
+     <p><dfn class="dfn-paneled" data-dfn-type="dfn" data-noexport id="client">Client</dfn> refers to an application that implements an algorithm of this specification (<a href="#algorithm">§ 2 Query-shape subsumption algorithm</a>,
+<a href="#shape-algorithm">§ 3 Shape-shape subsumption algorithm</a>), such as a discovery client <a data-link-type="biblio" href="#biblio-dishacled-shape-annotation" title="DiSHACLed DCAT Shape Annotation">[DISHACLED-SHAPE-ANNOTATION]</a>.</p>
    </ul>
    <h2 class="heading settled" data-level="2" id="algorithm"><span class="secno">2. </span><span class="content">Query-shape subsumption algorithm</span><a class="self-link" href="#algorithm"></a></h2>
    <p>This section defines a <dfn class="dfn-paneled" data-dfn-type="dfn" data-export id="query-shape-subsumption-algorithm">query-shape subsumption algorithm</dfn> that aims to determine the <i>relevance</i>
@@ -2338,7 +2345,7 @@ of an RDF <a data-link-type="dfn" href="#resource" id="ref-for-resource①">reso
 towards a given set of formal constraints, expressed in the form of an <a data-link-type="dfn" href="#input-shape" id="ref-for-input-shape">input shape</a> or an <a data-link-type="dfn" href="#input-query" id="ref-for-input-query">input query</a>.
 The algorithm decomposes the given input constraints into <a data-link-type="dfn" href="#star-pattern" id="ref-for-star-pattern">star patterns</a> and compares each pattern with the
 constraints expressed by the resource shapes. The result is expressed in the form of a qualified degree
-that indicates whether the resource shapes contain, partially align with, or reject the input constraints (<a href="#subsumption-result">§ 3 Subsumption result</a>).</p>
+that indicates whether the resource shapes contain, partially align with, or reject the input constraints (<a href="#subsumption-result">§ 4 Subsumption result</a>).</p>
    <p>First, the inputs of the algorithm and the way it handles each kind of input are described,
 followed by a set of preliminary concepts and the logical steps taken by the algorithm.</p>
    <h3 class="heading settled" data-level="2.1" id="algorithm-inputs"><span class="secno">2.1. </span><span class="content">Inputs</span><a class="self-link" href="#algorithm-inputs"></a></h3>
@@ -2348,43 +2355,53 @@ followed by a set of preliminary concepts and the logical steps taken by the alg
      <p>exactly one of</p>
      <ul>
       <li data-md>
-       <p>an <dfn class="dfn-paneled" data-dfn-type="dfn" data-noexport id="input-shape">input shape</dfn>: a user-provided SHACL shape defining the constraints to assess; or</p>
+       <p>an <dfn class="dfn-paneled" data-dfn-type="dfn" data-noexport id="input-shape">input shape</dfn>: a SHACL shape defining the constraints to assess, such as a shape provided by a user; or</p>
       <li data-md>
-       <p>an <dfn class="dfn-paneled" data-dfn-type="dfn" data-noexport id="input-query">input query</dfn>: a user-provided SPARQL query defining the constraints to assess;</p>
+       <p>an <dfn class="dfn-paneled" data-dfn-type="dfn" data-noexport id="input-query">input query</dfn>: a SPARQL query defining the constraints to assess, such as a query provided by a user;</p>
      </ul>
     <li data-md>
      <p>the <dfn class="dfn-paneled" data-dfn-type="dfn" data-export id="resource-shapes">resource shapes</dfn>: the SHACL shapes that describe the candidate <a data-link-type="dfn" href="#resource" id="ref-for-resource②">resource</a> and decide its result.
 The <a data-link-type="dfn" href="#client" id="ref-for-client">client</a> determines this set, which can be empty: <a data-link-type="biblio" href="#biblio-dishacled-shape-annotation" title="DiSHACLed DCAT Shape Annotation">[DISHACLED-SHAPE-ANNOTATION]</a>, for instance, uses the shapes that a
-catalog associates with the resource and that remain after role-based filtering; and</p>
+catalog associates with one input or output of the resource and that remain after role-based filtering; and</p>
     <li data-md>
      <p>the <dfn class="dfn-paneled" data-dfn-type="dfn" data-export id="available-shapes">available shapes</dfn>: the shapes in which the <code>sh:node</code> references of the resource shapes, direct or
 transitive, are resolved. They include the resource shapes, and may include shapes that are not resource shapes,
 such as shapes that a client left out of the resource shapes but that a resource shape still references.</p>
    </ol>
+   <p>Used on its own, a shape without <a data-link-type="dfn" href="#shape-targets" id="ref-for-shape-targets">shape targets</a> applies to no node in <a data-link-type="biblio" href="#biblio-shacl" title="Shapes Constraint Language (SHACL)">[SHACL]</a>: it only constrains the nodes that
+another shape leads to through <code>sh:node</code>. The algorithm therefore ignores it, whether as the <a data-link-type="dfn" href="#input-shape" id="ref-for-input-shape①">input shape</a> or as a
+<a data-link-type="dfn" href="#resource-shapes" id="ref-for-resource-shapes②">resource shape</a>. An input shape without shape targets yields no <a data-link-type="dfn" href="#star-pattern" id="ref-for-star-pattern①">star pattern</a>, so that relevance is
+undefined (<a href="#algorithm-steps">§ 2.3 Logical steps</a>, step 1.4). A resource shape without shape targets binds no triple pattern, subsumes and
+<a data-link-type="dfn" href="#describes" id="ref-for-describes">describes</a> no star pattern, and is never marked visitable; it remains one of the <a data-link-type="dfn" href="#available-shapes" id="ref-for-available-shapes">available shapes</a>, so that
+<code>sh:node</code> references to it still resolve.</p>
    <p>The algorithm evaluates both kinds of input in the same way. Its first step (<a href="#algorithm-steps">§ 2.3 Logical steps</a>, brings either
 of them into a common form, the <a data-link-type="dfn" href="#normalized-input" id="ref-for-normalized-input">normalized input</a> defined in <a href="#algorithm-preliminaries">§ 2.2 Preliminaries</a>, 
-which consists of <a data-link-type="dfn" href="#triple-pattern" id="ref-for-triple-pattern">triple patterns</a> grouped into <a data-link-type="dfn" href="#star-pattern" id="ref-for-star-pattern①">star patterns</a> 
+which consists of <a data-link-type="dfn" href="#triple-pattern" id="ref-for-triple-pattern">triple patterns</a> grouped into <a data-link-type="dfn" href="#star-pattern" id="ref-for-star-pattern②">star patterns</a> 
 that are linked by <a data-link-type="dfn" href="#star-pattern-dependency" id="ref-for-star-pattern-dependency">star-pattern dependencies</a>, together with the optional patterns,
 alternative branches, filters, <a data-link-type="dfn" href="#negated-triple-pattern" id="ref-for-negated-triple-pattern">negated triple patterns</a>, and value restrictions that qualify them.</p>
    <ul>
     <li data-md>
      <p>An <a data-link-type="dfn" href="#input-query" id="ref-for-input-query①">input query</a> is parsed, and its triple patterns are used as written.</p>
     <li data-md>
-     <p>An <a data-link-type="dfn" href="#input-shape" id="ref-for-input-shape①">input shape</a> is first represented as a <a data-link-type="dfn" href="#normalized-shape" id="ref-for-normalized-shape">normalized shape</a> and then translated by the
+     <p>An <a data-link-type="dfn" href="#input-shape" id="ref-for-input-shape②">input shape</a> is first represented as a <a data-link-type="dfn" href="#normalized-shape" id="ref-for-normalized-shape">normalized shape</a> and then translated by the
 <a data-link-type="dfn" href="#input-shape-translation" id="ref-for-input-shape-translation">input-shape translation</a>. Each node shape, that is, the input shape and every shape it reaches through <code>sh:node</code>,
 becomes a star pattern about its focus node, and each of its property constraints a triple pattern of that star
 pattern.</p>
    </ul>
    <p>From then on, the algorithm no longer distinguishes the two kinds of input. The definitions in <a href="#algorithm-preliminaries">§ 2.2 Preliminaries</a>
-are therefore stated over a normalized input <math><mi>Q</mi></math>, whichever form the input was given in. The <a data-link-type="dfn" href="#resource-shapes" id="ref-for-resource-shapes②">resource shapes</a>, by contrast, are never translated: the algorithm compares the normalized input with
+are therefore stated over a normalized input <math><mi>Q</mi></math>, whichever form the input was given in. The <a data-link-type="dfn" href="#resource-shapes" id="ref-for-resource-shapes③">resource shapes</a>, by contrast, are never translated: the algorithm compares the normalized input with
 each of them as a <a data-link-type="dfn" href="#normalized-shape" id="ref-for-normalized-shape①">normalized shape</a>. The direction of that comparison is fixed: the input is the source and the resource
 shapes are the candidates. An implementation must not reverse this orientation, since containment means that a
-resource shape covers the constraints expressed by the input.</p>
-   <div class="example" id="example-a1fc6c7a">
-    <a class="self-link" href="#example-a1fc6c7a"></a>
-An <a data-link-type="dfn" href="#input-shape" id="ref-for-input-shape②">input shape</a> asking for places with a latitude, an optional name, and an address with a postal code.
+resource shape covers the constraints expressed by the input.
+Which shapes play which part is up to the <a data-link-type="dfn" href="#client" id="ref-for-client①">client</a>. To assess whether data described by one shape satisfies the
+constraints of another, the <a data-link-type="dfn" href="#shape-shape-subsumption-algorithm" id="ref-for-shape-shape-subsumption-algorithm">shape-shape subsumption algorithm</a> is more precise, as it also compares what the shapes
+require (<a href="#shape-algorithm">§ 3 Shape-shape subsumption algorithm</a>).</p>
+   <div class="example" id="example-b784b171">
+    <a class="self-link" href="#example-b784b171"></a>
+An <a data-link-type="dfn" href="#input-shape" id="ref-for-input-shape③">input shape</a> asking for places with a latitude, an optional name, and an address with a postal code.
 
 <pre class="highlight language-turtle"><c- nn>ex</c-><c- p>:</c-><c- f>InputPlaceShape</c-> <c- b>a</c-> <c- nn>sh</c-><c- p>:</c-><c- f>NodeShape</c-><c- p>;</c->
+    <c- nn>sh</c-><c- p>:</c-><c- f>targetClass</c-> <c- nn>ex</c-><c- p>:</c-><c- f>Place</c-><c- p>;</c->
     <c- nn>sh</c-><c- p>:</c-><c- f>property</c-> <c- p>[</c->
         <c- nn>sh</c-><c- p>:</c-><c- f>path</c-> <c- nn>ex</c-><c- p>:</c-><c- f>latitude</c-><c- p>;</c->
         <c- nn>sh</c-><c- p>:</c-><c- f>datatype</c-> <c- nn>xsd</c-><c- p>:</c-><c- f>decimal</c-><c- p>;</c->
@@ -2408,7 +2425,8 @@ Its <a data-link-type="dfn" href="#normalized-input" id="ref-for-normalized-inpu
 <code>?address</code> stand for the focus nodes of <code>ex:InputPlaceShape</code> and <code>ex:InputAddressShape</code>.
 
 <pre class="highlight language-sparql"><c- k>SELECT</c-> <c- o>*</c-> <c- k>WHERE</c-> <c- p>{</c->
-    <c- g>?place</c-> <c- nn>ex</c-><c- p>:</c-><c- f>latitude</c-> <c- g>?latitude</c-><c- p>;</c->
+    <c- g>?place</c-> <c- k>a</c-> <c- nn>ex</c-><c- p>:</c-><c- f>Place</c-><c- p>;</c->
+        <c- nn>ex</c-><c- p>:</c-><c- f>latitude</c-> <c- g>?latitude</c-><c- p>;</c->
         <c- nn>ex</c-><c- p>:</c-><c- f>address</c-> <c- g>?address</c-><c- p>.</c->
     <c- k>OPTIONAL</c-> <c- p>{</c-> 
         <c- g>?place</c-> <c- nn>ex</c-><c- p>:</c-><c- f>name</c-> <c- g>?name</c-><c- p>.</c-> 
@@ -2418,8 +2436,9 @@ Its <a data-link-type="dfn" href="#normalized-input" id="ref-for-normalized-inpu
 <c- p>}</c->
 </pre>
     
-Both yield two <a data-link-type="dfn" href="#star-pattern" id="ref-for-star-pattern②">star patterns</a>, about <code>?place</code> and <code>?address</code>, linked by a <a data-link-type="dfn" href="#star-pattern-dependency" id="ref-for-star-pattern-dependency①">star-pattern dependency</a> through
-<code>ex:address</code>. The triple pattern on <code>ex:name</code> is optional, because its constraint has no <code>sh:minCount</code>, and the
+Both yield two <a data-link-type="dfn" href="#star-pattern" id="ref-for-star-pattern③">star patterns</a>, about <code>?place</code> and <code>?address</code>, linked by a <a data-link-type="dfn" href="#star-pattern-dependency" id="ref-for-star-pattern-dependency①">star-pattern dependency</a> through
+<code>ex:address</code>. The class target yields the triple pattern on <code>rdf:type</code>, which <code>ex:InputAddressShape</code> does not, because
+SHACL ignores the targets of a shape reached through <code>sh:node</code>. The triple pattern on <code>ex:name</code> is optional, because its constraint has no <code>sh:minCount</code>, and the
 <code>sh:datatype</code> facet becomes the filter on <code>?latitude</code>.
 
    </div>
@@ -2443,7 +2462,7 @@ triple pattern of <math><msub><mi>P</mi><mi>Q</mi></msub></math> that is not unr
 non-empty branch star pattern in each branch of some union of <math><mi>Q</mi></math>, in which case <math><msub><mi>SP</mi><mi>Q</mi></msub><mrow><mo stretchy="false">(</mo><mi>x</mi><mo stretchy="false">)</mo></mrow></math> can be empty. A subject that occurs in only some branches of a union is not a star pattern of <math><mi>Q</mi></math> on its own, because a solution through another branch need not bind it.</p>
      <div class="example" id="example-5824b6d3">
       <a class="self-link" href="#example-5824b6d3"></a>
-Example of a <a data-link-type="dfn" href="#star-pattern" id="ref-for-star-pattern③">star pattern</a> defined as part of a SPARQL query.
+Example of a <a data-link-type="dfn" href="#star-pattern" id="ref-for-star-pattern④">star pattern</a> defined as part of a SPARQL query.
 
 <pre class="highlight language-sparql"><c- k>SELECT</c-> <c- o>*</c-> <c- k>WHERE</c-> <c- p>{</c->
     <c- g>?subject</c-> <c- k>a</c-> <c- nn>ex</c-><c- p>:</c-><c- f>Entity</c-><c- p>;</c->  <c- c>#--|</c->
@@ -2462,7 +2481,7 @@ for every triple pattern <math><mi>tp</mi></math> in a star pattern of <math><mi
 and <math><msub><mi>SP</mi><mi>Q</mi></msub><mrow><mo stretchy="false">(</mo><mi>O</mi><mrow><mo stretchy="false">(</mo><mi>tp</mi><mo stretchy="false">)</mo></mrow><mo stretchy="false">)</mo></mrow><mo>≠</mo><mi>∅</mi></math>.</p>
      <p>For each such <math><mi>tp</mi></math>, the pair <math><mrow><mo stretchy="false">(</mo><mi>tp</mi><mo>,</mo><msub><mi>SP</mi><mi>Q</mi></msub><mrow><mo stretchy="false">(</mo><mi>O</mi><mrow><mo stretchy="false">(</mo><mi>tp</mi><mo stretchy="false">)</mo></mrow><mo stretchy="false">)</mo></mrow><mo stretchy="false">)</mo></mrow></math>
 is a <dfn class="dfn-paneled" data-dfn-type="dfn" data-noexport id="star-pattern-dependency">star-pattern dependency</dfn>.</p>
-     <p>In other words, a graph star pattern contains a designated root <a data-link-type="dfn" href="#star-pattern" id="ref-for-star-pattern④">star pattern</a> and, recursively, every star pattern
+     <p>In other words, a graph star pattern contains a designated root <a data-link-type="dfn" href="#star-pattern" id="ref-for-star-pattern⑤">star pattern</a> and, recursively, every star pattern
 whose subject is the non-literal object of a triple pattern in a star pattern already in the set. 
 This transitive definition includes dependencies at arbitrary depth, not only direct children of the root. A triple
 pattern of a <a data-link-type="dfn" href="#branch-star-pattern" id="ref-for-branch-star-pattern">branch star pattern</a> has a star-pattern dependency on the star pattern of its object in the same way.</p>
@@ -2488,7 +2507,7 @@ Example of a <a data-link-type="dfn" href="#graph-star-pattern" id="ref-for-grap
     <li data-md>
      <p><dfn class="dfn-paneled" data-dfn-type="dfn" data-noexport id="normalized-input">normalized input</dfn>: a tuple <math><mi>Q</mi><mo>=</mo><mrow><mo stretchy="false">(</mo><msub><mi>P</mi><mi>Q</mi></msub><mo>,</mo><msub><mi>R</mi><mi>Q</mi></msub><mo>,</mo><msub><mi>U</mi><mi>Q</mi></msub><mo>,</mo><msub><mi>Φ</mi><mi>Q</mi></msub><mo>,</mo><msub><mi>X</mi><mi>Q</mi></msub><mo>,</mo><msub><mi>ν</mi><mi>Q</mi></msub><mo stretchy="false">)</mo></mrow></math>
 that represents the constraints of the input, whether it was given as an <a data-link-type="dfn" href="#input-query" id="ref-for-input-query③">input query</a> or obtained from an
-<a data-link-type="dfn" href="#input-shape" id="ref-for-input-shape③">input shape</a>, where:</p>
+<a data-link-type="dfn" href="#input-shape" id="ref-for-input-shape④">input shape</a>, where:</p>
      <ul>
       <li data-md>
        <p>its body is a finite set <math><msub><mi>P</mi><mi>Q</mi></msub></math> of <a data-link-type="dfn" href="#triple-pattern" id="ref-for-triple-pattern②">triple patterns</a>;</p>
@@ -2509,7 +2528,7 @@ which it is defined stands for one of the terms in <math><msub><mi>ν</mi><mi>Q<
      <p>The body and the unions are the basic graph pattern <math><msub><mi>Q</mi><mi>body</mi></msub></math> and the union
 graph patterns <math><msub><mi>Q</mi><mi>unions</mi></msub></math> of the form <math><msub><mi>Q</mi><mi>body</mi></msub><mo>⋈</mo><msub><mi>Q</mi><mi>unions</mi></msub></math> in which
 <a data-link-type="biblio" href="#biblio-traveling-with-a-map" title="Traveling with a Map: Reducing the Search Space of Link Traversal Queries Using RDF Shapes">[TRAVELING-WITH-A-MAP]</a> puts a query; the other components record the optional patterns, filters, negations, and
-value restrictions that qualify them. An <a data-link-type="dfn" href="#input-shape" id="ref-for-input-shape④">input shape</a> yields its normalized input through the
+value restrictions that qualify them. An <a data-link-type="dfn" href="#input-shape" id="ref-for-input-shape⑤">input shape</a> yields its normalized input through the
 <a data-link-type="dfn" href="#input-shape-translation" id="ref-for-input-shape-translation①">input-shape translation</a>, and an <a data-link-type="dfn" href="#input-query" id="ref-for-input-query④">input query</a> as follows:</p>
      <ul>
       <li data-md>
@@ -2550,7 +2569,7 @@ also forbids has no property constraint: conforming data has no value for it;</p
 A disjunction is a set of branches, one for each member of the list, and a branch is the set of property
 constraints of that member. <code>sh:xone</code> is read as <code>sh:or</code>, which admits every node that <code>sh:xone</code> admits;</p>
       <li data-md>
-       <p>its <a data-link-type="dfn" href="#shape-targets" id="ref-for-shape-targets">shape targets</a> form the set <math><msub><mi>τ</mi><mi>S</mi></msub></math>; and</p>
+       <p>its <a data-link-type="dfn" href="#shape-targets" id="ref-for-shape-targets①">shape targets</a> form the set <math><msub><mi>τ</mi><mi>S</mi></msub></math>; and</p>
       <li data-md>
        <p>its ignored properties form the set <math><msub><mi>Ign</mi><mi>S</mi></msub><mo>⊆</mo><mi>I</mi></math> of the properties listed by
 <code>sh:ignoredProperties</code> when the shape is closed, and the empty set otherwise.</p>
@@ -2699,7 +2718,7 @@ required because the only shape target is a class target; and</p>
       <p>Used on its own, the shape has the <a data-link-type="dfn" href="#shape-body" id="ref-for-shape-body">shape body</a> <math><mi>body</mi><mrow><mo stretchy="false">(</mo><mi>S</mi><mo stretchy="false">)</mo></mrow><mo>=</mo><msub><mi>C</mi><mi>S</mi></msub><mo>∪</mo><mi>imp</mi><mrow><mo stretchy="false">(</mo><mi>S</mi><mo stretchy="false">)</mo></mrow></math>.</p>
      </div>
     <li data-md>
-     <p><dfn class="dfn-paneled" data-dfn-type="dfn" data-noexport id="input-shape-translation">input-shape translation</dfn>: the function <math><mi>T</mi></math> that maps the <a data-link-type="dfn" href="#normalized-shape" id="ref-for-normalized-shape③">normalized shape</a> <math><mi>S</mi></math> of an <a data-link-type="dfn" href="#input-shape" id="ref-for-input-shape⑤">input shape</a> to the <a data-link-type="dfn" href="#normalized-input" id="ref-for-normalized-input④">normalized input</a> <math><mi>T</mi><mrow><mo stretchy="false">(</mo><mi>S</mi><mo stretchy="false">)</mo></mrow></math>. It gives the input shape,
+     <p><dfn class="dfn-paneled" data-dfn-type="dfn" data-noexport id="input-shape-translation">input-shape translation</dfn>: the function <math><mi>T</mi></math> that maps the <a data-link-type="dfn" href="#normalized-shape" id="ref-for-normalized-shape③">normalized shape</a> <math><mi>S</mi></math> of an <a data-link-type="dfn" href="#input-shape" id="ref-for-input-shape⑥">input shape</a> to the <a data-link-type="dfn" href="#normalized-input" id="ref-for-normalized-input④">normalized input</a> <math><mi>T</mi><mrow><mo stretchy="false">(</mo><mi>S</mi><mo stretchy="false">)</mo></mrow></math>. It gives the input shape,
 and every shape <math><mi>R</mi></math> that it reaches through <code>sh:node</code>, directly or transitively, a variable <math><msub><mi>x</mi><mi>R</mi></msub></math> that stands for its focus node, and builds <math><mi>T</mi><mrow><mo stretchy="false">(</mo><mi>S</mi><mo stretchy="false">)</mo></mrow></math> as follows:</p>
      <ul>
       <li data-md>
@@ -2714,7 +2733,7 @@ depends on the class hierarchy in the data;</p>
       <li data-md>
        <p>each disjunction <math><mi>d</mi><mo>∈</mo><msub><mi>D</mi><mi>R</mi></msub></math> yields a union with one branch for each <math><mi>β</mi><mo>∈</mo><mi>d</mi></math>, whose body and filters are those that the property constraints of <math><mi>β</mi></math> yield; and</p>
       <li data-md>
-       <p>the <a data-link-type="dfn" href="#shape-targets" id="ref-for-shape-targets①">shape targets</a> of <math><mi>S</mi></math> itself, but not those of the shapes it reaches, yield patterns
+       <p>the <a data-link-type="dfn" href="#shape-targets" id="ref-for-shape-targets②">shape targets</a> of <math><mi>S</mi></math> itself, but not those of the shapes it reaches, yield patterns
 about <math><msub><mi>x</mi><mi>S</mi></msub></math>. A class target <math><mrow><mo stretchy="false">(</mo><mi>targetClass</mi><mo>,</mo><mi>k</mi><mo stretchy="false">)</mo></mrow></math>
 yields the required triple pattern <math><mrow><mo stretchy="false">(</mo><msub><mi>x</mi><mi>S</mi></msub><mo>,</mo><mi>rdf:type</mi><mo>,</mo><mi>k</mi><mo stretchy="false">)</mo></mrow></math>,
 and a subjects-of target <math><mrow><mo stretchy="false">(</mo><mi>targetSubjectsOf</mi><mo>,</mo><mi>p</mi><mo stretchy="false">)</mo></mrow></math> the
@@ -2731,8 +2750,8 @@ objects-of targets, are not translated (<a href="#out-of-profile">§ 2.4.1 Han
 data, whereas closedness only limits what else the data may contain. When the input shape has node targets and <math><mi>T</mi><mrow><mo stretchy="false">(</mo><mi>S</mi><mo stretchy="false">)</mo></mrow></math> has no star pattern otherwise, it also contains the <a data-link-type="dfn" href="#unrestricted-triple-pattern" id="ref-for-unrestricted-triple-pattern①">unrestricted triple pattern</a> <math><mrow><mo stretchy="false">(</mo><msub><mi>x</mi><mi>S</mi></msub><mo>,</mo><mi>y</mi><mo>,</mo><mi>z</mi><mo stretchy="false">)</mo></mrow></math>, with fresh variables <math><mi>y</mi></math> and <math><mi>z</mi></math>: it asks for any triple about the target nodes. Because a
 <a data-link-type="dfn" href="#star-pattern-dependency" id="ref-for-star-pattern-dependency②">star-pattern dependency</a> needs a non-empty star pattern, a triple pattern whose object is the focus node of a shape
 that yields no triple pattern matches on its predicate alone.</p>
-     <div class="example" id="example-84afe068">
-      <a class="self-link" href="#example-84afe068"></a>
+     <div class="example" id="example-53bb9e74">
+      <a class="self-link" href="#example-53bb9e74"></a>
 The <a data-link-type="dfn" href="#input-shape-translation" id="ref-for-input-shape-translation②">input-shape translation</a> of <code>ex:InputPlaceShape</code>, from the example in <a href="#algorithm-inputs">§ 2.1 Inputs</a>, with <math><msub><mi>x</mi><mi>P</mi></msub></math> and <math><msub><mi>x</mi><mi>A</mi></msub></math> the focus nodes of <code>ex:InputPlaceShape</code> and <code>ex:InputAddressShape</code>.
 
 
@@ -2740,6 +2759,8 @@ The <a data-link-type="dfn" href="#input-shape-translation" id="ref-for-input-sh
        <li data-md>
         <p>body: the triple patterns</p>
         <ul>
+         <li data-md><math><mrow><mo stretchy="false">(</mo><msub><mi>x</mi><mi>P</mi></msub><mo>,</mo><mi>rdf:type</mi><mo>,</mo><mi>ex:Place</mi><mo stretchy="false">)</mo></mrow></math>, required, from the class target;
+
          <li data-md><math><mrow><mo stretchy="false">(</mo><msub><mi>x</mi><mi>P</mi></msub><mo>,</mo><mi>ex:latitude</mi><mo>,</mo><msub><mi>o</mi><mn>1</mn></msub><mo stretchy="false">)</mo></mrow></math>, required;
 
          <li data-md><math><mrow><mo stretchy="false">(</mo><msub><mi>x</mi><mi>P</mi></msub><mo>,</mo><mi>ex:name</mi><mo>,</mo><msub><mi>o</mi><mn>2</mn></msub><mo stretchy="false">)</mo></mrow></math>, optional, since its constraint has no <code>sh:minCount</code>;
@@ -2795,8 +2816,8 @@ the negation applies to, which is the filtered group or the left operand of <cod
 a variable that does not occur in that group. Under these conditions <code>FILTER NOT EXISTS</code> and <code>MINUS</code> remove the same
 solutions: those whose subject carries the predicate, whatever its value. The negated triple patterns of a
 <a data-link-type="dfn" href="#normalized-input" id="ref-for-normalized-input⑤">normalized input</a> <math><mi>Q</mi></math> form <math><msub><mi>X</mi><mi>Q</mi></msub></math>, and the <a data-link-type="dfn" href="#input-shape-translation" id="ref-for-input-shape-translation③">input-shape translation</a> yields one for
-each <a data-link-type="dfn" href="#negative-property-constraint" id="ref-for-negative-property-constraint④">negative property constraint</a> of an <a data-link-type="dfn" href="#input-shape" id="ref-for-input-shape⑥">input shape</a>. A negated triple pattern is not in the body, but it
-constrains the <a data-link-type="dfn" href="#star-pattern" id="ref-for-star-pattern⑤">star pattern</a> of its subject; it is never required and never yields a <a data-link-type="dfn" href="#pattern-shape-match" id="ref-for-pattern-shape-match①">pattern-shape match</a>. A shape <math><mi>S</mi></math> whose <a data-link-type="dfn" href="#shape-body" id="ref-for-shape-body①">shape body</a> requires its predicate <math><mi>p</mi></math>, that is, has a
+each <a data-link-type="dfn" href="#negative-property-constraint" id="ref-for-negative-property-constraint④">negative property constraint</a> of an <a data-link-type="dfn" href="#input-shape" id="ref-for-input-shape⑦">input shape</a>. A negated triple pattern is not in the body, but it
+constrains the <a data-link-type="dfn" href="#star-pattern" id="ref-for-star-pattern⑥">star pattern</a> of its subject; it is never required and never yields a <a data-link-type="dfn" href="#pattern-shape-match" id="ref-for-pattern-shape-match①">pattern-shape match</a>. A shape <math><mi>S</mi></math> whose <a data-link-type="dfn" href="#shape-body" id="ref-for-shape-body①">shape body</a> requires its predicate <math><mi>p</mi></math>, that is, has a
 constraint <math><mi>c</mi><mo>∈</mo><mi>body</mi><mrow><mo stretchy="false">(</mo><mi>S</mi><mo stretchy="false">)</mo></mrow></math> with <math><msub><mi>p</mi><mi>c</mi></msub><mo>=</mo><mi>p</mi></math> and <math><msub><mi>m</mi><mi>c</mi></msub><mo>≥</mo><mn>1</mn></math>, is a <a data-link-type="dfn" href="#negative-contradiction" id="ref-for-negative-contradiction">negative contradiction</a> for it,
 because every node that conforms to the shape carries the predicate. A shape that forbids the predicate, with <math><mi>p</mi><mo>∈</mo><msub><mi>N</mi><mi>S</mi></msub></math>,
 or is closed and lacks it among its <a data-link-type="dfn" href="#declared-predicates" id="ref-for-declared-predicates">declared predicates</a>, with <math><mi>p</mi><mo>∉</mo><mi>decl</mi><mrow><mo stretchy="false">(</mo><mi>S</mi><mo stretchy="false">)</mo></mrow></math>, satisfies the negation, and any other
@@ -2818,17 +2839,17 @@ are not negated triple patterns, and are discarded as described in <a href="#out
 
      </div>
     <li data-md>
-     <p><dfn class="dfn-paneled" data-dfn-type="dfn" data-export id="star-shape-subsumption">star-shape subsumption</dfn>: a <a data-link-type="dfn" href="#star-pattern" id="ref-for-star-pattern⑥">star pattern</a> <math><msub><mi>SP</mi><mi>Q</mi></msub><mrow><mo stretchy="false">(</mo><mi>x</mi><mo stretchy="false">)</mo></mrow></math> is subsumed by a normalized shape when
+     <p><dfn class="dfn-paneled" data-dfn-type="dfn" data-export id="star-shape-subsumption">star-shape subsumption</dfn>: a <a data-link-type="dfn" href="#star-pattern" id="ref-for-star-pattern⑦">star pattern</a> <math><msub><mi>SP</mi><mi>Q</mi></msub><mrow><mo stretchy="false">(</mo><mi>x</mi><mo stretchy="false">)</mo></mrow></math> is subsumed by a normalized shape when
 every <strong>required</strong> triple pattern has a <a data-link-type="dfn" href="#pattern-shape-match" id="ref-for-pattern-shape-match②">pattern-shape match</a> in the <a data-link-type="dfn" href="#shape-body" id="ref-for-shape-body②">shape body</a> or in one accepted disjunctive
 branch; for every union of <math><mi>Q</mi></math> with a non-empty <a data-link-type="dfn" href="#branch-star-pattern" id="ref-for-branch-star-pattern①">branch star pattern</a> of <math><mi>x</mi></math>, one of these is subsumed by the shape; at least one triple pattern, of <math><msub><mi>SP</mi><mi>Q</mi></msub><mrow><mo stretchy="false">(</mo><mi>x</mi><mo stretchy="false">)</mo></mrow></math> or of those branch star patterns, has such a match; and every <a data-link-type="dfn" href="#star-pattern-dependency" id="ref-for-star-pattern-dependency③">star-pattern dependency</a>
 is recursively subsumed by the referenced shape. Implementations must cache visited star/shape pairs, or use an equivalent
 mechanism, so cyclic dependencies terminate: a pair reached again while it is being evaluated counts as subsumed. A <a data-link-type="dfn" href="#negated-triple-pattern" id="ref-for-negated-triple-pattern⑤">negated triple pattern</a> needs no match, but a shape for which it is a
-<a data-link-type="dfn" href="#negative-contradiction" id="ref-for-negative-contradiction①">negative contradiction</a> does not subsume the star pattern. A shape used on its own whose <a data-link-type="dfn" href="#shape-targets" id="ref-for-shape-targets②">shape targets</a> are all
+<a data-link-type="dfn" href="#negative-contradiction" id="ref-for-negative-contradiction①">negative contradiction</a> does not subsume the star pattern. A shape used on its own whose <a data-link-type="dfn" href="#shape-targets" id="ref-for-shape-targets③">shape targets</a> are all
 node targets describes those nodes only, so it does not subsume a star pattern whose subject is a constant that is
 none of them.
 A triple pattern is required when it is among the required triple patterns of the <a data-link-type="dfn" href="#normalized-input" id="ref-for-normalized-input⑥">normalized input</a>, or branch,
 whose body contains it, that is, unless it originates from an <code>OPTIONAL</code> graph pattern of an <a data-link-type="dfn" href="#input-query" id="ref-for-input-query⑤">input query</a>, or from a
-property constraint of an <a data-link-type="dfn" href="#input-shape" id="ref-for-input-shape⑦">input shape</a> whose <code>sh:minCount</code> is zero or, as in <a data-link-type="biblio" href="#biblio-shacl" title="Shapes Constraint Language (SHACL)">[SHACL]</a>, absent. Optional triple
+property constraint of an <a data-link-type="dfn" href="#input-shape" id="ref-for-input-shape⑧">input shape</a> whose <code>sh:minCount</code> is zero or, as in <a data-link-type="biblio" href="#biblio-shacl" title="Shapes Constraint Language (SHACL)">[SHACL]</a>, absent. Optional triple
 patterns never prevent subsumption, because a resource can satisfy the input without them. This rule is the same for
 open and closed shapes.</p>
      <div class="example" id="example-275e3030">
@@ -2859,10 +2880,10 @@ The subsumption would no longer hold if the query also required <code>?person ex
 
      </div>
     <li data-md>
-     <p><dfn class="dfn-paneled" data-dfn-type="dfn" data-noexport id="describes">describes</dfn>: a <a data-link-type="dfn" href="#resource-shapes" id="ref-for-resource-shapes③">resource shape</a> describes a <a data-link-type="dfn" href="#star-pattern" id="ref-for-star-pattern⑦">star pattern</a> when its closedness and its
-<a data-link-type="dfn" href="#negative-property-constraint" id="ref-for-negative-property-constraint⑤">negative property constraints</a> apply to every node that matches the star pattern. A shape without
-<a data-link-type="dfn" href="#shape-targets" id="ref-for-shape-targets③">shape targets</a> describes every star pattern, and a shape reached through <code>sh:node</code> describes the nested star pattern
-it resolves. A shape used on its own that has shape targets constrains their nodes only, so it describes a star
+     <p><dfn class="dfn-paneled" data-dfn-type="dfn" data-noexport id="describes">describes</dfn>: a <a data-link-type="dfn" href="#resource-shapes" id="ref-for-resource-shapes④">resource shape</a> describes a <a data-link-type="dfn" href="#star-pattern" id="ref-for-star-pattern⑧">star pattern</a> when its closedness and its
+<a data-link-type="dfn" href="#negative-property-constraint" id="ref-for-negative-property-constraint⑤">negative property constraints</a> apply to every node that matches the star pattern. A shape reached
+through <code>sh:node</code> describes the nested star pattern it resolves, and a resource shape without <a data-link-type="dfn" href="#shape-targets" id="ref-for-shape-targets④">shape targets</a>, which
+the algorithm ignores (<a href="#algorithm-inputs">§ 2.1 Inputs</a>), describes none. A shape used on its own that has shape targets constrains their nodes only, so it describes a star
 pattern only when every node matching the star pattern is one of its focus nodes. This is the case when the star
 pattern (i) has as subject a constant, or a variable that <math><msub><mi>ν</mi><mi>Q</mi></msub></math> restricts to constants, that are all node targets
 of the shape;
@@ -2896,7 +2917,7 @@ says nothing about <code>ex:Bob</code>, nor about the nodes that <code>?x</code>
      </div>
    </ul>
    <p>The Boolean relation <math><mi>Q</mi><msub><mo>⊑</mo><mi>qs</mi></msub><mi>S</mi></math> from
-<a data-link-type="biblio" href="#biblio-traveling-with-a-map" title="Traveling with a Map: Reducing the Search Space of Link Traversal Queries Using RDF Shapes">[TRAVELING-WITH-A-MAP]</a> establishes query relevance when at least one <a data-link-type="dfn" href="#star-pattern" id="ref-for-star-pattern⑧">star pattern</a> of at least one <a data-link-type="dfn" href="#graph-star-pattern" id="ref-for-graph-star-pattern①">graph star pattern</a>
+<a data-link-type="biblio" href="#biblio-traveling-with-a-map" title="Traveling with a Map: Reducing the Search Space of Link Traversal Queries Using RDF Shapes">[TRAVELING-WITH-A-MAP]</a> establishes query relevance when at least one <a data-link-type="dfn" href="#star-pattern" id="ref-for-star-pattern⑨">star pattern</a> of at least one <a data-link-type="dfn" href="#graph-star-pattern" id="ref-for-graph-star-pattern①">graph star pattern</a>
 of <math><mi>Q</mi></math>, taken as a root, is subsumed by the query obtained from shape <math><mi>S</mi></math>. This specification retains that local relation as the basis of a full
 match, but extends its Boolean output with partial-evidence classifications. In particular, <a data-link-type="dfn" href="#contained" id="ref-for-contained">contained</a> below is deliberately
 stronger: it requires every normalized star pattern of the input to be subsumed by at least one resource shape.</p>
@@ -2907,12 +2928,12 @@ subsumption by an open shape is consequently always satisfied. That treatment is
 question is whether a resource may be skipped. Discovery instead has to rank resources that cannot be excluded, so this
 specification distinguishes degrees of partial evidence over open shapes: <a data-link-type="dfn" href="#aligned" id="ref-for-aligned">aligned</a> when some of the input is positively
 covered, and <a data-link-type="dfn" href="#weakly-rejected" id="ref-for-weakly-rejected①">weakly rejected</a> when none of it is but the shape does not exclude it either. The complete scale is defined in
-<a href="#subsumption-result">§ 3 Subsumption result</a>. Only <a data-link-type="dfn" href="#rejected" id="ref-for-rejected①">rejected</a> carries the exclusion force of the Boolean relation.</p>
+<a href="#subsumption-result">§ 4 Subsumption result</a>. Only <a data-link-type="dfn" href="#rejected" id="ref-for-rejected①">rejected</a> carries the exclusion force of the Boolean relation.</p>
    <p><strong>Resource shapes are not translated into queries.</strong> <a data-link-type="biblio" href="#biblio-traveling-with-a-map" title="Traveling with a Map: Reducing the Search Space of Link Traversal Queries Using RDF Shapes">[TRAVELING-WITH-A-MAP]</a> compares two queries, having obtained</p>
    
 <math><msub><mi>Q</mi><mi>s</mi></msub><mo>=</mo><mi>T</mi><mrow><mo stretchy="false">(</mo><mi>S</mi><mo stretchy="false">)</mo></mrow></math> from the shape. This specification compares a
 query against shape constraints directly, as a <a data-link-type="dfn" href="#normalized-shape" id="ref-for-normalized-shape⑤">normalized shape</a> (<a href="#algorithm-steps">§ 2.3 Logical steps</a>, step 2). The translation to a query,
-the <a data-link-type="dfn" href="#input-shape-translation" id="ref-for-input-shape-translation④">input-shape translation</a>, is applied only to an <a data-link-type="dfn" href="#input-shape" id="ref-for-input-shape⑧">input shape</a>, to obtain its <a data-link-type="dfn" href="#normalized-input" id="ref-for-normalized-input⑦">normalized input</a>. The comparison is otherwise
+the <a data-link-type="dfn" href="#input-shape-translation" id="ref-for-input-shape-translation④">input-shape translation</a>, is applied only to an <a data-link-type="dfn" href="#input-shape" id="ref-for-input-shape⑨">input shape</a>, to obtain its <a data-link-type="dfn" href="#normalized-input" id="ref-for-normalized-input⑦">normalized input</a>. The comparison is otherwise
 the same relation, and the direction is fixed: the input is the source and the resource shapes are the candidates.
 
 
@@ -2924,32 +2945,35 @@ the same relation, and the direction is fixed: the input is the source and the r
      <ol>
       <li data-md>
        <p>An <a data-link-type="dfn" href="#input-query" id="ref-for-input-query⑥">input query</a> is parsed into a <a data-link-type="dfn" href="#normalized-input" id="ref-for-normalized-input⑨">normalized input</a>, as defined in <a href="#algorithm-preliminaries">§ 2.2 Preliminaries</a>, whose
-<a data-link-type="dfn" href="#triple-pattern" id="ref-for-triple-pattern⑤">triple patterns</a> are grouped by subject into <a data-link-type="dfn" href="#star-pattern" id="ref-for-star-pattern⑨">star patterns</a>. When the object of a triple pattern is also the
+<a data-link-type="dfn" href="#triple-pattern" id="ref-for-triple-pattern⑤">triple patterns</a> are grouped by subject into <a data-link-type="dfn" href="#star-pattern" id="ref-for-star-pattern①⓪">star patterns</a>. When the object of a triple pattern is also the
 subject of another star pattern, the latter is recorded as a dependency of the former. Constructs outside the
 supported profile (<a href="#algorithm-profile">§ 2.4 Supported constraint profile</a>) are discarded, as specified in <a href="#out-of-profile">§ 2.4.1 Handling constructs outside the profile</a>.</p>
       <li data-md>
-       <p>An <a data-link-type="dfn" href="#input-shape" id="ref-for-input-shape⑨">input shape</a> is represented as a <a data-link-type="dfn" href="#normalized-shape" id="ref-for-normalized-shape⑥">normalized shape</a> <math><mi>S</mi></math>, as any SHACL shape is, and
-translated to the normalized input <math><mi>T</mi><mrow><mo stretchy="false">(</mo><mi>S</mi><mo stretchy="false">)</mo></mrow></math> by the <a data-link-type="dfn" href="#input-shape-translation" id="ref-for-input-shape-translation⑤">input-shape translation</a>. Its <a data-link-type="dfn" href="#shape-targets" id="ref-for-shape-targets④">shape targets</a> that
-cannot be translated are discarded (<a href="#out-of-profile">§ 2.4.1 Handling constructs outside the profile</a>).</p>
+       <p>An <a data-link-type="dfn" href="#input-shape" id="ref-for-input-shape①⓪">input shape</a> is represented as a <a data-link-type="dfn" href="#normalized-shape" id="ref-for-normalized-shape⑥">normalized shape</a> <math><mi>S</mi></math>, as any SHACL shape is, and
+translated to the normalized input <math><mi>T</mi><mrow><mo stretchy="false">(</mo><mi>S</mi><mo stretchy="false">)</mo></mrow></math> by the <a data-link-type="dfn" href="#input-shape-translation" id="ref-for-input-shape-translation⑤">input-shape translation</a>. Its <a data-link-type="dfn" href="#shape-targets" id="ref-for-shape-targets⑤">shape targets</a> that
+cannot be translated are discarded (<a href="#out-of-profile">§ 2.4.1 Handling constructs outside the profile</a>). An input shape without shape targets applies to no node
+and yields no star pattern (<a href="#algorithm-inputs">§ 2.1 Inputs</a>), so that step 1.4 applies.</p>
       <li data-md>
        <p>A triple pattern whose predicate is a variable is an <dfn class="dfn-paneled" data-dfn-type="dfn" data-noexport id="unrestricted-triple-pattern">unrestricted triple pattern</dfn>. It yields no
-<a data-link-type="dfn" href="#star-pattern" id="ref-for-star-pattern①⓪">star pattern</a>, because a <a data-link-type="dfn" href="#shape" id="ref-for-shape①">shape</a> constrains named predicates, but it asks for every triple of a resource.
-An input whose triple patterns are all unrestricted is therefore <a data-link-type="dfn" href="#contained" id="ref-for-contained①">contained</a> by any <a data-link-type="dfn" href="#resource-shapes" id="ref-for-resource-shapes④">resource shape</a>, and every
-resource shape must be marked visitable; without any resource shape, step 4.5 applies: the input is maximally unselective, which is a property of the input and not
-a failure to assess it.</p>
+<a data-link-type="dfn" href="#star-pattern" id="ref-for-star-pattern①①">star pattern</a>, because a <a data-link-type="dfn" href="#shape" id="ref-for-shape①">shape</a> constrains named predicates, but it asks for every triple of a resource.
+An input whose triple patterns are all unrestricted is therefore <a data-link-type="dfn" href="#contained" id="ref-for-contained①">contained</a> by any <a data-link-type="dfn" href="#resource-shapes" id="ref-for-resource-shapes⑤">resource shape</a> that has
+<a data-link-type="dfn" href="#shape-targets" id="ref-for-shape-targets⑥">shape targets</a>, and every such resource shape must be marked visitable: the input is maximally unselective,
+which is a property of the input and not a failure to assess it. When no resource shape has shape targets, the
+input is <a data-link-type="dfn" href="#weakly-rejected" id="ref-for-weakly-rejected②">weakly rejected</a>, and without any resource shape, step 4.5 applies.</p>
       <li data-md>
-       <p>Normalization must otherwise yield at least one <a data-link-type="dfn" href="#star-pattern" id="ref-for-star-pattern①①">star pattern</a>. An input that yields none and contains no
+       <p>Normalization must otherwise yield at least one <a data-link-type="dfn" href="#star-pattern" id="ref-for-star-pattern①②">star pattern</a>. An input that yields none and contains no
 <a data-link-type="dfn" href="#unrestricted-triple-pattern" id="ref-for-unrestricted-triple-pattern②">unrestricted triple pattern</a> never asks the resource for data — its answer is the same whichever resource is
 considered — so relevance is undefined and a client must not assign it a <a data-link-type="dfn" href="#subsumption-result-definition" id="ref-for-subsumption-result-definition①">subsumption result</a>. An empty <code>WHERE</code>
 clause, a body of only <code>VALUES</code> or <code>FILTER</code>, and a body left empty after discarding out-of-profile constructs
 (<a href="#out-of-profile">§ 2.4.1 Handling constructs outside the profile</a>) are of this kind.</p>
      </ol>
     <li data-md>
-     <p><strong>Normalize the resource shapes.</strong> Each <a data-link-type="dfn" href="#resource-shapes" id="ref-for-resource-shapes⑤">resource shape</a>, and each shape it reaches through <code>sh:node</code>, resolved among the <a data-link-type="dfn" href="#available-shapes" id="ref-for-available-shapes">available shapes</a>, becomes a
+     <p><strong>Normalize the resource shapes.</strong> Each <a data-link-type="dfn" href="#resource-shapes" id="ref-for-resource-shapes⑥">resource shape</a>, and each shape it reaches through <code>sh:node</code>, resolved among the <a data-link-type="dfn" href="#available-shapes" id="ref-for-available-shapes①">available shapes</a>, becomes a
 <a data-link-type="dfn" href="#normalized-shape" id="ref-for-normalized-shape⑦">normalized shape</a>. A resource shape compared with a star pattern directly, rather than reached through <code>sh:node</code>, is
-used on its own, so its <a data-link-type="dfn" href="#shape-body" id="ref-for-shape-body③">shape body</a> includes the <a data-link-type="dfn" href="#implied-property-constraints" id="ref-for-implied-property-constraints①">implied property constraints</a> of its <a data-link-type="dfn" href="#shape-targets" id="ref-for-shape-targets⑤">shape targets</a>.</p>
+used on its own, so its <a data-link-type="dfn" href="#shape-body" id="ref-for-shape-body③">shape body</a> includes the <a data-link-type="dfn" href="#implied-property-constraints" id="ref-for-implied-property-constraints①">implied property constraints</a> of its <a data-link-type="dfn" href="#shape-targets" id="ref-for-shape-targets⑦">shape targets</a>.</p>
     <li data-md>
-     <p><strong>Bind star patterns to resource shapes.</strong> For every normalized star pattern and every resource shape, the algorithm:</p>
+     <p><strong>Bind star patterns to resource shapes.</strong> For every normalized star pattern and every resource shape that has
+<a data-link-type="dfn" href="#shape-targets" id="ref-for-shape-targets⑧">shape targets</a>, the algorithm:</p>
      <ol>
       <li data-md>
        <p>computes <a data-link-type="dfn" href="#pattern-shape-match" id="ref-for-pattern-shape-match③">pattern-shape matches</a> for predicates and supported object constraints;</p>
@@ -2962,7 +2986,7 @@ used on its own, so its <a data-link-type="dfn" href="#shape-body" id="ref-for-s
   referenced shape is open and merely does not declare what the nested pattern asks for, the dependency is undecided rather than
   refuted: the predicate of the referring triple pattern still matched the resource shape, which step 4 counts as a
   partial match. A shape reached from a resource shape through <code>sh:node</code>, directly or transitively, also governs the
-  nested star pattern it resolves: step 4 must classify that pattern against it as against a <a data-link-type="dfn" href="#resource-shapes" id="ref-for-resource-shapes⑥">resource shape</a>,
+  nested star pattern it resolves: step 4 must classify that pattern against it as against a <a data-link-type="dfn" href="#resource-shapes" id="ref-for-resource-shapes⑦">resource shape</a>,
   whether or not it is one;</p>
       <li data-md>
        <p>evaluates <code>UNION</code> or SHACL disjunction branches; and</p>
@@ -2976,7 +3000,7 @@ used on its own, so its <a data-link-type="dfn" href="#shape-body" id="ref-for-s
      </ol>
     <li data-md>
      <p><strong>Classify each star pattern.</strong> Assign the first applicable result in the following order. A resource shape that does
-not <a data-link-type="dfn" href="#describes" id="ref-for-describes">describe</a> the star pattern counts as open for it, and the triples of a star pattern include those of its
+not <a data-link-type="dfn" href="#describes" id="ref-for-describes①">describe</a> the star pattern counts as open for it, and the triples of a star pattern include those of its
 <a data-link-type="dfn" href="#branch-star-pattern" id="ref-for-branch-star-pattern②">branch star patterns</a>.</p>
      <ol>
       <li data-md>
@@ -2990,16 +3014,16 @@ candidate resource;</p>
 triple whose predicate matched a closed resource shape but whose <a data-link-type="dfn" href="#star-pattern-dependency" id="ref-for-star-pattern-dependency⑥">star-pattern dependency</a> was undecided rather than
 <a data-link-type="dfn" href="#refuted" id="ref-for-refuted">refuted</a> counts as binding for this purpose;</p>
       <li data-md>
-       <p><a data-link-type="dfn" href="#weakly-rejected" id="ref-for-weakly-rejected②">weakly rejected</a>, if no triple binds and at least one resource shape that <a data-link-type="dfn" href="#describes" id="ref-for-describes①">describes</a> the star pattern is
+       <p><a data-link-type="dfn" href="#weakly-rejected" id="ref-for-weakly-rejected③">weakly rejected</a>, if no triple binds and at least one resource shape that <a data-link-type="dfn" href="#describes" id="ref-for-describes②">describes</a> the star pattern is
 open, or no resource shape describes it; or</p>
       <li data-md>
-       <p><a data-link-type="dfn" href="#rejected" id="ref-for-rejected②">rejected</a>, if no triple binds and every resource shape that <a data-link-type="dfn" href="#describes" id="ref-for-describes②">describes</a> the star pattern, of which there is at
+       <p><a data-link-type="dfn" href="#rejected" id="ref-for-rejected②">rejected</a>, if no triple binds and every resource shape that <a data-link-type="dfn" href="#describes" id="ref-for-describes③">describes</a> the star pattern, of which there is at
 least one, is closed or yields a <a data-link-type="dfn" href="#negative-contradiction" id="ref-for-negative-contradiction④">negative contradiction</a>, or there is no resource shape at all. A star pattern
 must not be <a data-link-type="dfn" href="#rejected" id="ref-for-rejected③">rejected</a> on the strength of shapes that do not describe it.</p>
      </ol>
     <li data-md>
      <p><strong>Aggregate the result.</strong> The result for the complete input is the least favorable result assigned to any of its star patterns,
-according to the ordering defined in <a href="#subsumption-result">§ 3 Subsumption result</a>. Consequently, the complete input is <a data-link-type="dfn" href="#contained" id="ref-for-contained③">contained</a> only when every
+according to the ordering defined in <a href="#subsumption-result">§ 4 Subsumption result</a>. Consequently, the complete input is <a data-link-type="dfn" href="#contained" id="ref-for-contained③">contained</a> only when every
 star pattern is <a data-link-type="dfn" href="#contained" id="ref-for-contained④">contained</a>.</p>
    </ol>
    <p>The algorithm returns a <a data-link-type="dfn" href="#subsumption-result-definition" id="ref-for-subsumption-result-definition②">subsumption result</a> containing the aggregate result, the result and matching shape IRIs for each
@@ -3025,7 +3049,7 @@ and regular expressions; an undecidable expression produces unknown evidence and
 numeric bounds, <code>sh:pattern</code> with optional flags, and both <code>sh:maxCount 0</code> and <code>sh:not</code> over a property shape whose
 only parameters are <code>sh:path</code> and <code>sh:minCount 1</code>, each of which yields a <a data-link-type="dfn" href="#negative-property-constraint" id="ref-for-negative-property-constraint⑥">negative property constraint</a>; <code>sh:ignoredProperties</code> of a closed shape; and the <a data-link-type="biblio" href="#biblio-shacl" title="Shapes Constraint Language (SHACL)">[SHACL]</a> targets
 <code>sh:targetNode</code>, <code>sh:targetClass</code>, implicit class targets, <code>sh:targetSubjectsOf</code>, and <code>sh:targetObjectsOf</code>
-(<a data-link-type="dfn" href="#shape-targets" id="ref-for-shape-targets⑥">shape targets</a>), with class targets compared by IRI only.</p>
+(<a data-link-type="dfn" href="#shape-targets" id="ref-for-shape-targets⑨">shape targets</a>), with class targets compared by IRI only.</p>
    </ul>
    <p>The reference implementation records path and SHACL cardinalities, reading an absent <code>sh:minCount</code> as zero and an absent
 <code>sh:maxCount</code> as unbounded, as <a data-link-type="biblio" href="#biblio-shacl" title="Shapes Constraint Language (SHACL)">[SHACL]</a> does. It treats a minimum cardinality of zero as optional, and a minimum of at
@@ -3038,7 +3062,9 @@ path is not an IRI, and the other SPARQL property paths, such as a cardinality f
 supported profile.</p>
    <p class="note" role="note"><span class="marker">Note:</span> This specification does not define the use of ShEx <a data-link-type="biblio" href="#biblio-shex-primer" title="Shape Expressions (ShEx) 2.1 Primer">[SHEX-PRIMER]</a> to describe resource content. The reference implementation
 additionally accepts ShEx shapes and normalizes them to the same <a data-link-type="dfn" href="#normalized-shape" id="ref-for-normalized-shape⑧">normalized shape</a> representation, but only the SHACL
-fragment listed above is in scope here.</p>
+fragment listed above is in scope here. ShEx has no shape targets: a shape map, outside the schema, selects the nodes that a
+ShEx shape describes. The reference implementation therefore takes a ShEx resource shape to describe any node of the
+resource it is associated with, and does not compare ShEx shapes through shape-shape subsumption.</p>
    <h4 class="heading settled" data-level="2.4.1" id="out-of-profile"><span class="secno">2.4.1. </span><span class="content">Handling constructs outside the profile</span><a class="self-link" href="#out-of-profile"></a></h4>
    <p>A construct outside the supported profile must be <strong>discarded</strong> during normalization: it must not contribute <a data-link-type="dfn" href="#triple-pattern" id="ref-for-triple-pattern⑥">triple patterns</a>
 to the <a data-link-type="dfn" href="#normalized-input" id="ref-for-normalized-input①⓪">normalized input</a>. In particular, a client must discard <code>MINUS</code> and <code>NOT EXISTS</code> graph patterns that do not form
@@ -3051,20 +3077,203 @@ constrains no triple pattern, so discarding it does not approximate the input. A
 shape constraints cannot decide either of them. A <code>MINUS</code> that shares no variable with its left operand removes nothing,
 whereas a <code>NOT EXISTS</code> whose subject is unbound tests the whole resource. A constant object, or one bound by the group,
 restricts the negation to particular values, which the supported profile cannot compare.</p>
-   <p class="note" role="note"><span class="marker">Note:</span> An <a data-link-type="dfn" href="#unrestricted-triple-pattern" id="ref-for-unrestricted-triple-pattern③">unrestricted triple pattern</a> is not a discarded construct. It contributes no <a data-link-type="dfn" href="#star-pattern" id="ref-for-star-pattern①②">star pattern</a>, but it does express
+   <p class="note" role="note"><span class="marker">Note:</span> An <a data-link-type="dfn" href="#unrestricted-triple-pattern" id="ref-for-unrestricted-triple-pattern③">unrestricted triple pattern</a> is not a discarded construct. It contributes no <a data-link-type="dfn" href="#star-pattern" id="ref-for-star-pattern①③">star pattern</a>, but it does express
 a constraint — that the resource holds triples — which every resource satisfies. See <a href="#algorithm-steps">§ 2.3 Logical steps</a>.</p>
    <p>Discarding a construct removes constraints from the input, so the resulting <a data-link-type="dfn" href="#subsumption-result-definition" id="ref-for-subsumption-result-definition③">subsumption result</a> is computed over a sub-input
 of the one given. This can only over-estimate relevance; it can never cause a relevant resource to be classified lower than it
-would otherwise be, and therefore preserves the <a data-link-type="dfn" href="#rejection-guarantee" id="ref-for-rejection-guarantee">rejection guarantee</a> (<a href="#subsumption-result">§ 3 Subsumption result</a>). Retaining such a construct as an
+would otherwise be, and therefore preserves the <a data-link-type="dfn" href="#rejection-guarantee" id="ref-for-rejection-guarantee">rejection guarantee</a> (<a href="#subsumption-result">§ 4 Subsumption result</a>). Retaining such a construct as an
 ordinary conjunctive pattern must be avoided, because <code>MINUS</code> and <code>SERVICE</code> patterns describe, respectively, solutions to
 exclude and data held elsewhere; treating them as required patterns changes the result in both directions.</p>
    <p>A client should report which constructs it discarded, including those inside a <code>UNION</code> branch, existence tests treated as
-undecidable, and the <a data-link-type="dfn" href="#shape-targets" id="ref-for-shape-targets⑦">shape targets</a>, <code>sh:not</code> values, and property shapes whose path is not an IRI of an
-<a data-link-type="dfn" href="#input-shape" id="ref-for-input-shape①⓪">input shape</a> that could not be translated, so that a consumer can tell that the result approximates the input.
-If discarding leaves no <a data-link-type="dfn" href="#star-pattern" id="ref-for-star-pattern①③">star pattern</a> at all, the rule in <a href="#algorithm-steps">§ 2.3 Logical steps</a> applies and no <a data-link-type="dfn" href="#subsumption-result-definition" id="ref-for-subsumption-result-definition④">subsumption result</a> is
+undecidable, and the <a data-link-type="dfn" href="#shape-targets" id="ref-for-shape-targets①⓪">shape targets</a>, <code>sh:not</code> values, and property shapes whose path is not an IRI of an
+<a data-link-type="dfn" href="#input-shape" id="ref-for-input-shape①①">input shape</a> that could not be translated, so that a consumer can tell that the result approximates the input.
+If discarding leaves no <a data-link-type="dfn" href="#star-pattern" id="ref-for-star-pattern①④">star pattern</a> at all, the rule in <a href="#algorithm-steps">§ 2.3 Logical steps</a> applies and no <a data-link-type="dfn" href="#subsumption-result-definition" id="ref-for-subsumption-result-definition④">subsumption result</a> is
 produced.</p>
-   <h2 class="heading settled" data-level="3" id="subsumption-result"><span class="secno">3. </span><span class="content">Subsumption result</span><a class="self-link" href="#subsumption-result"></a></h2>
-   <p>A <dfn class="dfn-paneled" data-dfn-type="dfn" data-export id="subsumption-result-definition">subsumption result</dfn> expresses the degree to which a candidate resource’s shapes satisfy the input constraints.
+   <h2 class="heading settled" data-level="3" id="shape-algorithm"><span class="secno">3. </span><span class="content">Shape-shape subsumption algorithm</span><a class="self-link" href="#shape-algorithm"></a></h2>
+   <p>This section defines a <dfn class="dfn-paneled" data-dfn-type="dfn" data-export id="shape-shape-subsumption-algorithm">shape-shape subsumption algorithm</dfn> that determines to what degree data described
+by SHACL shapes satisfies the constraints of other SHACL shapes: for instance, whether the output of one data service fits
+the input of another, or whether the data of a dataset fits a shape that a user provides. Unlike the
+<a data-link-type="dfn" href="#query-shape-subsumption-algorithm" id="ref-for-query-shape-subsumption-algorithm">query-shape subsumption algorithm</a>, it compares shapes with shapes directly, so that it takes into account what the
+describing shapes require, such as their minimum and maximum counts, and not only what they declare. Its result is a
+<a data-link-type="dfn" href="#subsumption-result-definition" id="ref-for-subsumption-result-definition⑤">subsumption result</a> (<a href="#subsumption-result">§ 4 Subsumption result</a>).</p>
+   <h3 class="heading settled" data-level="3.1" id="shape-algorithm-inputs"><span class="secno">3.1. </span><span class="content">Inputs</span><a class="self-link" href="#shape-algorithm-inputs"></a></h3>
+   <p>The algorithm accepts the following inputs:</p>
+   <ol>
+    <li data-md>
+     <p>the <dfn class="dfn-paneled" data-dfn-type="dfn" data-export id="required-shapes">required shapes</dfn>: the SHACL shapes whose constraints the data must satisfy;</p>
+    <li data-md>
+     <p>the <dfn class="dfn-paneled" data-dfn-type="dfn" data-export id="provided-shapes">provided shapes</dfn>: the SHACL shapes that describe the data;</p>
+    <li data-md>
+     <p>for each of these two sets, the shapes in which the <code>sh:node</code> references of its shapes, direct or transitive, are
+resolved; and</p>
+    <li data-md>
+     <p>optionally, the <dfn class="dfn-paneled" data-dfn-type="dfn" data-export id="hierarchy">hierarchy</dfn>: a set of <code>rdfs:subClassOf</code> and <code>rdfs:subPropertyOf</code> statements that the
+<a data-link-type="dfn" href="#client" id="ref-for-client②">client</a> knows of, for instance from a catalog, a shapes graph, or a user’s request.</p>
+   </ol>
+   <p>The direction of the comparison follows from the inputs: the provided shapes are compared against the required shapes.
+As in the <a data-link-type="dfn" href="#query-shape-subsumption-algorithm" id="ref-for-query-shape-subsumption-algorithm①">query-shape subsumption algorithm</a> (<a href="#algorithm-inputs">§ 2.1 Inputs</a>), a shape without <a data-link-type="dfn" href="#shape-targets" id="ref-for-shape-targets①①">shape targets</a> applies to no
+node on its own, so the algorithm ignores it as a required or provided shape. A shape reached through <code>sh:node</code> takes part
+only where a shape references it, and its targets play no part there, as in <a data-link-type="biblio" href="#biblio-shacl" title="Shapes Constraint Language (SHACL)">[SHACL]</a>.</p>
+   <h3 class="heading settled" data-level="3.2" id="shape-algorithm-preliminaries"><span class="secno">3.2. </span><span class="content">Preliminaries</span><a class="self-link" href="#shape-algorithm-preliminaries"></a></h3>
+   <p>The algorithm compares <a data-link-type="dfn" href="#normalized-shape" id="ref-for-normalized-shape⑨">normalized shapes</a> (<a href="#algorithm-preliminaries">§ 2.2 Preliminaries</a>) without their
+<a data-link-type="dfn" href="#implied-property-constraints" id="ref-for-implied-property-constraints②">implied property constraints</a>, since it uses the targets of shapes to pair them instead. In the following, <var>R</var>
+is the normalized shape of a required shape, or of a shape that one reaches through <code>sh:node</code>, and <var>P</var> that of a
+provided shape, or of a shape that one reaches. A class is a <dfn class="dfn-paneled" data-dfn-type="dfn" data-noexport id="subclass">subclass</dfn> of another class when they are the same,
+or when the <a data-link-type="dfn" href="#hierarchy" id="ref-for-hierarchy">hierarchy</a> relates them through a chain of <code>rdfs:subClassOf</code> statements; a property is a
+<dfn class="dfn-paneled" data-dfn-type="dfn" data-noexport id="subproperty">subproperty</dfn> of another property in the same way, through <code>rdfs:subPropertyOf</code>.</p>
+   <ul>
+    <li data-md>
+     <p><dfn class="dfn-paneled" data-dfn-type="dfn" data-noexport id="corresponds">corresponds</dfn>: a provided shape corresponds to a required shape when a target of the one and a target of the
+other are node targets with the same node, class targets whose classes are one a <a data-link-type="dfn" href="#subclass" id="ref-for-subclass">subclass</a> of the other,
+subjects-of targets whose properties are one a <a data-link-type="dfn" href="#subproperty" id="ref-for-subproperty">subproperty</a> of the other, or objects-of targets whose properties
+are one a subproperty of the other. Only then do the two shapes describe nodes in common.</p>
+    <li data-md>
+     <p><dfn class="dfn-paneled" data-dfn-type="dfn" data-noexport id="admits-no-value">admits no value</dfn>: <var>P</var> admits no value for a predicate <var>p</var> when it forbids <var>p</var>
+through a <a data-link-type="dfn" href="#negative-property-constraint" id="ref-for-negative-property-constraint⑦">negative property constraint</a>, or when it is closed and <var>p</var> is not one of its
+<a data-link-type="dfn" href="#declared-predicates" id="ref-for-declared-predicates①">declared predicates</a>.</p>
+    <li data-md>
+     <p><dfn class="dfn-paneled" data-dfn-type="dfn" data-noexport id="entailed">entailed</dfn>: an object constraint of a property constraint of <var>R</var> on a predicate <var>p</var> is
+entailed by <var>P</var> when <var>P</var> <a data-link-type="dfn" href="#admits-no-value" id="ref-for-admits-no-value">admits no value</a> for <var>p</var>, or when the property constraint of
+<var>P</var> on <var>p</var> has an object constraint that implies it:</p>
+     <ul>
+      <li data-md>
+       <p>for a datatype constraint, one with the same datatype;</p>
+      <li data-md>
+       <p>for a class constraint on a class <var>k</var>, a class constraint on a <a data-link-type="dfn" href="#subclass" id="ref-for-subclass①">subclass</a> of <var>k</var>;</p>
+      <li data-md>
+       <p>for a numeric bound, a numeric bound in the same direction that is at least as strict, such as <code>sh:minExclusive 5</code>
+for <code>sh:minInclusive 0</code>;</p>
+      <li data-md>
+       <p>for a regular expression, the same regular expression with the same flags; and</p>
+      <li data-md>
+       <p>for a shape reference to a shape <var>S</var>, a shape reference to a shape whose comparison with <var>S</var>, as a
+provided shape against a required one, is <a data-link-type="dfn" href="#contained" id="ref-for-contained⑤">contained</a> (step 3 of <a href="#shape-algorithm-steps">§ 3.3 Logical steps</a>). Implementations
+must cache the pairs of shapes being compared, or use an equivalent mechanism, so that cyclic references terminate:
+a pair reached again while it is being compared counts as contained.</p>
+     </ul>
+    <li data-md>
+     <p>the <dfn class="dfn-paneled" data-dfn-type="dfn" data-lt="shape constraint" data-noexport id="shape-constraint">shape constraints</dfn> of <var>R</var> are its positive <a data-link-type="dfn" href="#property-constraint" id="ref-for-property-constraint②">property constraints</a>, its
+<a data-link-type="dfn" href="#negative-property-constraint" id="ref-for-negative-property-constraint⑧">negative property constraints</a>, its closedness when it is closed, and its disjunctions. <var>P</var> leaves each of
+them <dfn class="dfn-paneled" data-dfn-type="dfn" data-noexport id="met">met</dfn>, <dfn class="dfn-paneled" data-dfn-type="dfn" data-noexport id="possible">possible</dfn>, <dfn class="dfn-paneled" data-dfn-type="dfn" data-noexport id="excluded">excluded</dfn>, or none of these:</p>
+     <ul>
+      <li data-md>
+       <p>a positive property constraint with predicate <var>p</var>, minimum count <var>m</var>, and maximum count
+<var>M</var> is met when the property constraint of <var>P</var> on <var>p</var> has a minimum count of at least
+<var>m</var>, or <var>m</var> is 0; when <var>P</var> admits no value for <var>p</var>, gives it a maximum count of
+at most <var>M</var>, or <var>M</var> is ∞; and when <var>P</var> <a data-link-type="dfn" href="#entailed" id="ref-for-entailed">entails</a> each of its object constraints. It is
+excluded when <var>m</var> is at least 1 and <var>P</var> admits no value for <var>p</var>, gives it a maximum
+count below <var>m</var>, or gives its values another datatype, or numeric bounds that leave no value in common.
+It is possible when it is neither, and <var>P</var> has a property constraint on <var>p</var>;</p>
+      <li data-md>
+       <p>a negative property constraint on <var>p</var> is met when <var>P</var> admits no value for <var>p</var>, and
+excluded when <var>P</var> requires <var>p</var>, with a minimum count of at least 1;</p>
+      <li data-md>
+       <p>the closedness of <var>R</var> is met when <var>P</var> is closed and each of its declared predicates is a declared
+predicate of <var>R</var>, and excluded when <var>P</var> requires a predicate that is not a declared predicate of
+<var>R</var>; and</p>
+      <li data-md>
+       <p>a disjunction is met when <var>P</var> meets every property constraint of one of its branches, excluded when each
+branch has a property constraint that <var>P</var> excludes, and possible otherwise.</p>
+     </ul>
+     <p>A shape constraint that <var>P</var> does not meet is still met when <var>P</var> has a disjunction each branch of
+which, together with the rest of <var>P</var>, meets it.</p>
+    <li data-md>
+     <p><dfn class="dfn-paneled" data-dfn-type="dfn" data-noexport id="shape-contradiction">shape contradiction</dfn>: <var>P</var> contradicts <var>R</var> when it forbids, through a negative property
+constraint, the predicate of a property constraint that <var>R</var> requires with a minimum count of at least 1, or
+when it excludes a negative property constraint of <var>R</var>. Like a <a data-link-type="dfn" href="#negative-contradiction" id="ref-for-negative-contradiction⑤">negative contradiction</a> in the
+<a data-link-type="dfn" href="#query-shape-subsumption-algorithm" id="ref-for-query-shape-subsumption-algorithm②">query-shape subsumption algorithm</a>, it establishes that the two shapes have no node in common.</p>
+   </ul>
+   <h3 class="heading settled" data-level="3.3" id="shape-algorithm-steps"><span class="secno">3.3. </span><span class="content">Logical steps</span><a class="self-link" href="#shape-algorithm-steps"></a></h3>
+   <p>Given the inputs described in <a href="#shape-algorithm-inputs">§ 3.1 Inputs</a>, the algorithm proceeds as follows:</p>
+   <ol>
+    <li data-md>
+     <p><strong>Normalize the shapes.</strong> Each required and provided shape, and each shape it reaches through <code>sh:node</code>, resolved among
+the shapes of its own side, becomes a <a data-link-type="dfn" href="#normalized-shape" id="ref-for-normalized-shape①⓪">normalized shape</a>, without implied property constraints. Required and
+provided shapes without <a data-link-type="dfn" href="#shape-targets" id="ref-for-shape-targets①②">shape targets</a> are ignored. When no required shape is left, the data is asked for nothing:
+relevance is undefined, and a client must not assign it a <a data-link-type="dfn" href="#subsumption-result-definition" id="ref-for-subsumption-result-definition⑥">subsumption result</a>.</p>
+    <li data-md>
+     <p><strong>Pair the shapes.</strong> For each required shape, the algorithm determines the provided shapes that <a data-link-type="dfn" href="#corresponds" id="ref-for-corresponds">correspond</a> to it.</p>
+    <li data-md>
+     <p><strong>Compare each pair.</strong> A provided shape <var>P</var> is classified against a corresponding required shape <var>R</var>
+with the first applicable result:</p>
+     <ol>
+      <li data-md>
+       <p><a data-link-type="dfn" href="#contained" id="ref-for-contained⑥">contained</a>, if <var>P</var> <a data-link-type="dfn" href="#met" id="ref-for-met">meets</a> every <a data-link-type="dfn" href="#shape-constraint" id="ref-for-shape-constraint">shape constraint</a> of <var>R</var>;</p>
+      <li data-md>
+       <p><a data-link-type="dfn" href="#rejected" id="ref-for-rejected④">rejected</a>, if <var>P</var> contradicts <var>R</var> (<a data-link-type="dfn" href="#shape-contradiction" id="ref-for-shape-contradiction">shape contradiction</a>);</p>
+      <li data-md>
+       <p><a data-link-type="dfn" href="#aligned" id="ref-for-aligned②">aligned</a>, if at least one shape constraint of <var>R</var> is <a data-link-type="dfn" href="#met" id="ref-for-met①">met</a> or <a data-link-type="dfn" href="#possible" id="ref-for-possible">possible</a>, and none is <a data-link-type="dfn" href="#excluded" id="ref-for-excluded">excluded</a>;</p>
+      <li data-md>
+       <p><a data-link-type="dfn" href="#unaligned" id="ref-for-unaligned①">unaligned</a>, if at least one shape constraint of <var>R</var> is met or possible, and another is excluded, for
+instance because <var>P</var> is closed and does not declare a property that <var>R</var> requires;</p>
+      <li data-md>
+       <p><a data-link-type="dfn" href="#weakly-rejected" id="ref-for-weakly-rejected④">weakly rejected</a>, if no shape constraint of <var>R</var> is met, possible, or excluded; or</p>
+      <li data-md>
+       <p><a data-link-type="dfn" href="#rejected" id="ref-for-rejected⑤">rejected</a>, otherwise: a shape constraint of <var>R</var> is excluded, and none is met or possible.</p>
+     </ol>
+    <li data-md>
+     <p><strong>Aggregate the result.</strong> The result of a required shape is the most favourable result among the provided shapes that
+correspond to it, and <a data-link-type="dfn" href="#weakly-rejected" id="ref-for-weakly-rejected⑤">weakly rejected</a> when none does: nothing is known about the nodes it constrains. The aggregate
+result is the least favourable result among the required shapes, according to the ordering of <a href="#subsumption-result">§ 4 Subsumption result</a>.</p>
+   </ol>
+   <p>The algorithm returns a <a data-link-type="dfn" href="#subsumption-result-definition" id="ref-for-subsumption-result-definition⑦">subsumption result</a> containing the aggregate result and, for each required shape, its result
+and the provided shape that gave it.</p>
+   <div class="example" id="example-28d7c71f">
+    <a class="self-link" href="#example-28d7c71f"></a>
+A consumer of addresses describes its input with <code>ex:AddressIn</code>, the required shape, and a producer describes its output
+with <code>ex:AddressOut</code>, the provided shape.
+
+<pre class="highlight language-turtle"><c- nn>ex</c-><c- p>:</c-><c- f>AddressIn</c-> <c- b>a</c-> <c- nn>sh</c-><c- p>:</c-><c- f>NodeShape</c-><c- p>;</c->
+    <c- nn>sh</c-><c- p>:</c-><c- f>targetClass</c-> <c- nn>ex</c-><c- p>:</c-><c- f>Address</c-><c- p>;</c->
+    <c- nn>sh</c-><c- p>:</c-><c- f>property</c-> <c- p>[</c->
+        <c- nn>sh</c-><c- p>:</c-><c- f>path</c-> <c- nn>ex</c-><c- p>:</c-><c- f>streetAddress</c-><c- p>;</c->
+        <c- nn>sh</c-><c- p>:</c-><c- f>datatype</c-> <c- nn>xsd</c-><c- p>:</c-><c- f>string</c-><c- p>;</c->
+        <c- nn>sh</c-><c- p>:</c-><c- f>minCount</c-> <c- mi>1</c-><c- p>;</c->
+    <c- p>],</c-> <c- p>[</c->
+        <c- nn>sh</c-><c- p>:</c-><c- f>path</c-> <c- nn>ex</c-><c- p>:</c-><c- f>postalCode</c-><c- p>;</c->
+        <c- nn>sh</c-><c- p>:</c-><c- f>minCount</c-> <c- mi>1</c-><c- p>;</c->
+    <c- p>].</c->
+
+<c- nn>ex</c-><c- p>:</c-><c- f>AddressOut</c-> <c- b>a</c-> <c- nn>sh</c-><c- p>:</c-><c- f>NodeShape</c-><c- p>;</c->
+    <c- nn>sh</c-><c- p>:</c-><c- f>targetClass</c-> <c- nn>ex</c-><c- p>:</c-><c- f>Address</c-><c- p>;</c->
+    <c- nn>sh</c-><c- p>:</c-><c- f>property</c-> <c- p>[</c->
+        <c- nn>sh</c-><c- p>:</c-><c- f>path</c-> <c- nn>ex</c-><c- p>:</c-><c- f>streetAddress</c-><c- p>;</c->
+        <c- nn>sh</c-><c- p>:</c-><c- f>datatype</c-> <c- nn>xsd</c-><c- p>:</c-><c- f>string</c-><c- p>;</c->
+        <c- nn>sh</c-><c- p>:</c-><c- f>minCount</c-> <c- mi>1</c-><c- p>;</c->
+    <c- p>],</c-> <c- p>[</c->
+        <c- nn>sh</c-><c- p>:</c-><c- f>path</c-> <c- nn>ex</c-><c- p>:</c-><c- f>postalCode</c-><c- p>;</c->
+        <c- nn>sh</c-><c- p>:</c-><c- f>datatype</c-> <c- nn>xsd</c-><c- p>:</c-><c- f>string</c-><c- p>;</c->
+    <c- p>].</c->
+</pre>
+    
+The two shapes correspond, as they target the same class. <code>ex:AddressOut</code> meets the constraint on <code>ex:streetAddress</code>, but
+only makes the one on <code>ex:postalCode</code> possible, since it declares the property without requiring it, so the result is
+<a data-link-type="dfn" href="#aligned" id="ref-for-aligned③">aligned</a>. The <a data-link-type="dfn" href="#query-shape-subsumption-algorithm" id="ref-for-query-shape-subsumption-algorithm③">query-shape subsumption algorithm</a>, given <code>ex:AddressIn</code> as input shape and <code>ex:AddressOut</code> as
+resource shape, would find every triple pattern matched, and classify the input as <a data-link-type="dfn" href="#contained" id="ref-for-contained⑦">contained</a>. Variations of
+<code>ex:AddressOut</code> give the other results:
+
+
+    <ul>
+     <li data-md>
+      <p>with <code>sh:minCount 1</code> on <code>ex:postalCode</code>, it meets every shape constraint: <a data-link-type="dfn" href="#contained" id="ref-for-contained⑧">contained</a>;</p>
+     <li data-md>
+      <p>closed and without the property shape on <code>ex:postalCode</code>, it excludes that constraint: <a data-link-type="dfn" href="#unaligned" id="ref-for-unaligned②">unaligned</a>;</p>
+     <li data-md>
+      <p>with <code>sh:not [ sh:path ex:streetAddress; sh:minCount 1 ]</code> instead of its property shape on <code>ex:streetAddress</code>, it
+contradicts <code>ex:AddressIn</code>: <a data-link-type="dfn" href="#rejected" id="ref-for-rejected⑥">rejected</a>; and</p>
+     <li data-md>
+      <p>with <code>sh:targetClass ex:Place</code>, it no longer corresponds to <code>ex:AddressIn</code>, which is <a data-link-type="dfn" href="#weakly-rejected" id="ref-for-weakly-rejected⑥">weakly rejected</a>.</p>
+    </ul>
+   </div>
+   <h3 class="heading settled" data-level="3.4" id="shape-out-of-profile"><span class="secno">3.4. </span><span class="content">Handling constructs outside the profile</span><a class="self-link" href="#shape-out-of-profile"></a></h3>
+   <p>The algorithm evaluates the constraint profile of <a href="#algorithm-profile">§ 2.4 Supported constraint profile</a>. A constraint outside that profile is ignored in a
+provided shape, which only widens the data that the shape admits. In a required shape, it counts as possible but is never
+met or excluded, so that a required shape that has one is never <a data-link-type="dfn" href="#contained" id="ref-for-contained⑨">contained</a>.</p>
+   <h2 class="heading settled" data-level="4" id="subsumption-result"><span class="secno">4. </span><span class="content">Subsumption result</span><a class="self-link" href="#subsumption-result"></a></h2>
+   <p>A <dfn class="dfn-paneled" data-dfn-type="dfn" data-export id="subsumption-result-definition">subsumption result</dfn> expresses the degree to which a candidate resource’s shapes satisfy the input constraints or, for the
+<a data-link-type="dfn" href="#shape-shape-subsumption-algorithm" id="ref-for-shape-shape-subsumption-algorithm①">shape-shape subsumption algorithm</a>, to which the provided shapes satisfy the required shapes. The meanings below are
+those of the query-shape subsumption algorithm; <a href="#shape-algorithm-steps">§ 3.3 Logical steps</a> gives those of the shape-shape subsumption
+algorithm.
 The following result values are ordered from strongest to weakest match:</p>
    <table class="def">
     <thead>
@@ -3083,31 +3292,35 @@ The following result values are ordered from strongest to weakest match:</p>
       <td>The input is neither contained nor aligned, but a root triple pattern matches a closed resource shape, or a match exists only in a nested star pattern. A predicate that a resource shape declares but whose <a data-link-type="dfn" href="#star-pattern-dependency" id="ref-for-star-pattern-dependency⑧">star-pattern dependency</a> was undecided rather than <a data-link-type="dfn" href="#refuted" id="ref-for-refuted①">refuted</a> counts as such a match.
      <tr>
       <td><dfn class="dfn-paneled" data-dfn-type="dfn" data-export id="weakly-rejected">weakly rejected</dfn> (<code>WEAKLY_REJECTED</code>)
-      <td>No triple pattern matches, but at least one resource shape that <a data-link-type="dfn" href="#describes" id="ref-for-describes③">describes</a> the star pattern is open, or none describes it. The absence of a declared property is therefore not definitive evidence of incompatibility.
+      <td>No triple pattern matches, but at least one resource shape that <a data-link-type="dfn" href="#describes" id="ref-for-describes④">describes</a> the star pattern is open, or none describes it. The absence of a declared property is therefore not definitive evidence of incompatibility.
      <tr>
       <td><dfn class="dfn-paneled" data-dfn-type="dfn" data-export id="rejected">rejected</dfn> (<code>REJECTED</code>)
-      <td>No triple pattern matches and every resource shape that <a data-link-type="dfn" href="#describes" id="ref-for-describes④">describes</a> the star pattern, of which there is at least one, is closed or contradicts it by forbidding a required predicate or requiring the predicate of a <a data-link-type="dfn" href="#negated-triple-pattern" id="ref-for-negated-triple-pattern①①">negated triple pattern</a> (a <a data-link-type="dfn" href="#negative-contradiction" id="ref-for-negative-contradiction⑤">negative contradiction</a>), or there is no resource shape at all.
+      <td>No triple pattern matches and every resource shape that <a data-link-type="dfn" href="#describes" id="ref-for-describes⑤">describes</a> the star pattern, of which there is at least one, is closed or contradicts it by forbidding a required predicate or requiring the predicate of a <a data-link-type="dfn" href="#negated-triple-pattern" id="ref-for-negated-triple-pattern①①">negated triple pattern</a> (a <a data-link-type="dfn" href="#negative-contradiction" id="ref-for-negative-contradiction⑥">negative contradiction</a>), or there is no resource shape at all.
    </table>
    <p>The ordering of the results is:</p>
    <p class="equation"><code>CONTAINED > ALIGNED > UNALIGNED > WEAKLY_REJECTED > REJECTED</code>.</p>
    <p>For an input containing multiple star patterns, the aggregate result must be the lowest result in this ordering among all
 per-star-pattern results.</p>
-   <p>How a <a data-link-type="dfn" href="#client" id="ref-for-client①">client</a> uses these results, for instance to order or to filter resources, is up to the application of the
+   <p>How a <a data-link-type="dfn" href="#client" id="ref-for-client③">client</a> uses these results, for instance to order or to filter resources, is up to the application of the
 algorithm; <a data-link-type="biblio" href="#biblio-dishacled-shape-annotation" title="DiSHACLed DCAT Shape Annotation">[DISHACLED-SHAPE-ANNOTATION]</a> defines it for discovery over DCAT-AP catalogs. Such applications can rely on the
-following <dfn class="dfn-paneled" data-dfn-type="dfn" data-export id="rejection-guarantee">rejection guarantee</dfn>: a resource whose result is <a data-link-type="dfn" href="#rejected" id="ref-for-rejected④">rejected</a> could not have satisfied the input
-constraints. The result <a data-link-type="dfn" href="#rejected" id="ref-for-rejected⑤">rejected</a> is assigned only when every <a data-link-type="dfn" href="#resource-shapes" id="ref-for-resource-shapes⑦">resource shape</a> that <a data-link-type="dfn" href="#describes" id="ref-for-describes⑤">describes</a> the star
-pattern is closed or yields a <a data-link-type="dfn" href="#negative-contradiction" id="ref-for-negative-contradiction⑥">negative contradiction</a>, and in both cases the shape positively establishes that no
+following <dfn class="dfn-paneled" data-dfn-type="dfn" data-export id="rejection-guarantee">rejection guarantee</dfn>: a resource whose result is <a data-link-type="dfn" href="#rejected" id="ref-for-rejected⑦">rejected</a> could not have satisfied the input
+constraints. The result <a data-link-type="dfn" href="#rejected" id="ref-for-rejected⑧">rejected</a> is assigned only when every <a data-link-type="dfn" href="#resource-shapes" id="ref-for-resource-shapes⑧">resource shape</a> that <a data-link-type="dfn" href="#describes" id="ref-for-describes⑥">describes</a> the star
+pattern is closed or yields a <a data-link-type="dfn" href="#negative-contradiction" id="ref-for-negative-contradiction⑦">negative contradiction</a>, and in both cases the shape positively establishes that no
 conforming node satisfies the star pattern: a required property is absent, or the property of a <a data-link-type="dfn" href="#negated-triple-pattern" id="ref-for-negated-triple-pattern①②">negated triple pattern</a>
-is present. A shape with <a data-link-type="dfn" href="#shape-targets" id="ref-for-shape-targets⑧">shape targets</a> only describes a star pattern whose matching nodes are all its focus nodes, so its
+is present. A shape with <a data-link-type="dfn" href="#shape-targets" id="ref-for-shape-targets①③">shape targets</a> only describes a star pattern whose matching nodes are all its focus nodes, so its
 constraints do apply to them.
 An open shape reached only through
-<code>sh:node</code> therefore prevents <a data-link-type="dfn" href="#rejected" id="ref-for-rejected⑥">rejected</a> just as an open <a data-link-type="dfn" href="#resource-shapes" id="ref-for-resource-shapes⑧">resource shape</a> does, unless it yields a
-<a data-link-type="dfn" href="#negative-contradiction" id="ref-for-negative-contradiction⑦">negative contradiction</a>.</p>
-   <p>A <a data-link-type="dfn" href="#weakly-rejected" id="ref-for-weakly-rejected③">weakly rejected</a> result carries no such guarantee, because an open shape that simply does not
+<code>sh:node</code> therefore prevents <a data-link-type="dfn" href="#rejected" id="ref-for-rejected⑨">rejected</a> just as an open <a data-link-type="dfn" href="#resource-shapes" id="ref-for-resource-shapes⑨">resource shape</a> does, unless it yields a
+<a data-link-type="dfn" href="#negative-contradiction" id="ref-for-negative-contradiction⑧">negative contradiction</a>.</p>
+   <p>A <a data-link-type="dfn" href="#weakly-rejected" id="ref-for-weakly-rejected⑦">weakly rejected</a> result carries no such guarantee, because an open shape that simply does not
 declare a property is not evidence that the property is absent.</p>
+   <p>The <a data-link-type="dfn" href="#shape-shape-subsumption-algorithm" id="ref-for-shape-shape-subsumption-algorithm②">shape-shape subsumption algorithm</a> gives the same guarantee: a required shape is <a data-link-type="dfn" href="#rejected" id="ref-for-rejected①⓪">rejected</a> only when each
+provided shape that <a data-link-type="dfn" href="#corresponds" id="ref-for-corresponds①">corresponds</a> to it, of which there is at least one, contradicts it or excludes one of its shape
+constraints without meeting or making possible any other, so that no node of their shared targets that conforms to the
+provided shape conforms to the required shape.</p>
    <p>The per-star-pattern details and visit indications are supporting evidence rather than additional relevance degrees. In particular,
-a resource shape may be marked as visitable after a partial binding even when the resource’s aggregate result is <a data-link-type="dfn" href="#unaligned" id="ref-for-unaligned①">unaligned</a>.</p>
-   <p>A <a data-link-type="dfn" href="#subsumption-result-definition" id="ref-for-subsumption-result-definition⑤">subsumption result</a> computed from an input from which constructs were discarded (<a href="#out-of-profile">§ 2.4.1 Handling constructs outside the profile</a>) approximates a sub-input
+a resource shape may be marked as visitable after a partial binding even when the resource’s aggregate result is <a data-link-type="dfn" href="#unaligned" id="ref-for-unaligned③">unaligned</a>.</p>
+   <p>A <a data-link-type="dfn" href="#subsumption-result-definition" id="ref-for-subsumption-result-definition⑧">subsumption result</a> computed from an input from which constructs were discarded (<a href="#out-of-profile">§ 2.4.1 Handling constructs outside the profile</a>) approximates a sub-input
 of the one given, and should be reported together with the list of discarded constructs.</p>
    <p class="note" role="note"><span class="marker">Note:</span> The reference implementation currently exposes the misspelled identifier <code>UNALINGED</code> for
 <code>UNALIGNED</code>. These identifiers denote the same result; serializations defined by this specification should use
@@ -3278,18 +3491,24 @@ of the one given, and should be reported together with the list of discarded con
   <h2 class="heading no-num no-ref settled" id="index"><span class="content">Index</span><a class="self-link" href="#index"></a></h2>
   <h3 class="heading no-num no-ref settled" id="index-defined-here"><span class="content">Terms defined by this specification</span><a class="self-link" href="#index-defined-here"></a></h3>
   <ul class="index">
-   <li><a href="#aligned">aligned</a><span>, in § 3</span>
+   <li><a href="#admits-no-value">admits no value</a><span>, in § 3.2</span>
+   <li><a href="#aligned">aligned</a><span>, in § 4</span>
    <li><a href="#available-shapes">available shapes</a><span>, in § 2.1</span>
    <li><a href="#branch-star-pattern">branch star pattern</a><span>, in § 2.2</span>
    <li><a href="#client">Client</a><span>, in § 1.2</span>
-   <li><a href="#contained">contained</a><span>, in § 3</span>
+   <li><a href="#contained">contained</a><span>, in § 4</span>
+   <li><a href="#corresponds">corresponds</a><span>, in § 3.2</span>
    <li><a href="#declared-predicates">declared predicates</a><span>, in § 2.2</span>
    <li><a href="#describes">describes</a><span>, in § 2.2</span>
+   <li><a href="#entailed">entailed</a><span>, in § 3.2</span>
+   <li><a href="#excluded">excluded</a><span>, in § 3.2</span>
    <li><a href="#graph-star-pattern">graph star pattern</a><span>, in § 2.2</span>
+   <li><a href="#hierarchy">hierarchy</a><span>, in § 3.1</span>
    <li><a href="#implied-property-constraints">implied property constraints</a><span>, in § 2.2</span>
    <li><a href="#input-query">input query</a><span>, in § 2.1</span>
    <li><a href="#input-shape">input shape</a><span>, in § 2.1</span>
    <li><a href="#input-shape-translation">input-shape translation</a><span>, in § 2.2</span>
+   <li><a href="#met">met</a><span>, in § 3.2</span>
    <li><a href="#negated-triple-pattern">negated triple pattern</a><span>, in § 2.2</span>
    <li><a href="#negative-contradiction">negative contradiction</a><span>, in § 2.2</span>
    <li><a href="#negative-property-constraint">negative property constraint</a><span>, in § 2.2</span>
@@ -3297,24 +3516,32 @@ of the one given, and should be reported together with the list of discarded con
    <li><a href="#normalized-shape">normalized shape</a><span>, in § 2.2</span>
    <li><a href="#object-constraint">object constraint</a><span>, in § 2.2</span>
    <li><a href="#pattern-shape-match">pattern-shape match</a><span>, in § 2.2</span>
+   <li><a href="#possible">possible</a><span>, in § 3.2</span>
    <li><a href="#property-constraint">property constraint</a><span>, in § 2.2</span>
+   <li><a href="#provided-shapes">provided shapes</a><span>, in § 3.1</span>
    <li><a href="#query-shape-subsumption-algorithm">query-shape subsumption algorithm</a><span>, in § 2</span>
    <li><a href="#refuted">refuted</a><span>, in § 2.3</span>
-   <li><a href="#rejected">rejected</a><span>, in § 3</span>
-   <li><a href="#rejection-guarantee">rejection guarantee</a><span>, in § 3</span>
+   <li><a href="#rejected">rejected</a><span>, in § 4</span>
+   <li><a href="#rejection-guarantee">rejection guarantee</a><span>, in § 4</span>
+   <li><a href="#required-shapes">required shapes</a><span>, in § 3.1</span>
    <li><a href="#resource">Resource</a><span>, in § 1.2</span>
    <li><a href="#resource-shapes">resource shapes</a><span>, in § 2.1</span>
    <li><a href="#shape">Shape</a><span>, in § 1.2</span>
    <li><a href="#shape-body">shape body</a><span>, in § 2.2</span>
+   <li><a href="#shape-constraint">shape constraint</a><span>, in § 3.2</span>
+   <li><a href="#shape-contradiction">shape contradiction</a><span>, in § 3.2</span>
+   <li><a href="#shape-shape-subsumption-algorithm">shape-shape subsumption algorithm</a><span>, in § 3</span>
    <li><a href="#shape-targets">shape targets</a><span>, in § 2.2</span>
    <li><a href="#star-pattern">star pattern</a><span>, in § 2.2</span>
    <li><a href="#star-pattern-dependency">star-pattern dependency</a><span>, in § 2.2</span>
    <li><a href="#star-shape-subsumption">star-shape subsumption</a><span>, in § 2.2</span>
-   <li><a href="#subsumption-result-definition">subsumption result</a><span>, in § 3</span>
+   <li><a href="#subclass">subclass</a><span>, in § 3.2</span>
+   <li><a href="#subproperty">subproperty</a><span>, in § 3.2</span>
+   <li><a href="#subsumption-result-definition">subsumption result</a><span>, in § 4</span>
    <li><a href="#triple-pattern">triple pattern</a><span>, in § 2.2</span>
-   <li><a href="#unaligned">unaligned</a><span>, in § 3</span>
+   <li><a href="#unaligned">unaligned</a><span>, in § 4</span>
    <li><a href="#unrestricted-triple-pattern">unrestricted triple pattern</a><span>, in § 2.3</span>
-   <li><a href="#weakly-rejected">weakly rejected</a><span>, in § 3</span>
+   <li><a href="#weakly-rejected">weakly rejected</a><span>, in § 4</span>
   </ul>
   <h2 class="heading no-num no-ref settled" id="references"><span class="content">References</span><a class="self-link" href="#references"></a></h2>
   <h3 class="heading no-num no-ref settled" id="normative"><span class="content">Normative References</span><a class="self-link" href="#normative"></a></h3>
@@ -3343,11 +3570,6 @@ of the one given, and should be reported together with the list of discarded con
    <dt id="biblio-traveling-with-a-map">[TRAVELING-WITH-A-MAP]
    <dd>Bryan-Elliott Tam; et al. <a href="https://www.semantic-web-journal.net/content/traveling-map-reducing-search-space-link-traversal-queries-using-rdf-shapes-0"><cite>Traveling with a Map: Reducing the Search Space of Link Traversal Queries Using RDF Shapes</cite></a>. 2026. URL: <a href="https://www.semantic-web-journal.net/content/traveling-map-reducing-search-space-link-traversal-queries-using-rdf-shapes-0">https://www.semantic-web-journal.net/content/traveling-map-reducing-search-space-link-traversal-queries-using-rdf-shapes-0</a>
   </dl>
-  <h2 class="heading no-num no-ref settled" id="issues-index"><span class="content">Issues Index</span><a class="self-link" href="#issues-index"></a></h2>
-  <div style="counter-reset:issue">
-   <div class="issue"> Further subsumption relations, such as subsumption between SHACL shapes, are to be specified here as well,
-and to be supported by the implementation. <a class="issue-return" href="#issue-fd39a8f2" title="Jump to section">↵</a></div>
-  </div>
 <script>/* Boilerplate: script-dom-helper */
 "use strict";
 function query(sel) { return document.querySelector(sel); }
@@ -3548,43 +3770,57 @@ function parseHTML(markup) {
 "use strict";
 {
 let dfnPanelData = {
-"aligned": {"dfnID":"aligned","dfnText":"aligned","external":false,"refSections":[{"refs":[{"id":"ref-for-aligned"}],"title":"2.2. Preliminaries"},{"refs":[{"id":"ref-for-aligned\u2460"}],"title":"2.3. Logical steps"}],"url":"#aligned"},
-"available-shapes": {"dfnID":"available-shapes","dfnText":"available shapes","external":false,"refSections":[{"refs":[{"id":"ref-for-available-shapes"}],"title":"2.3. Logical steps"}],"url":"#available-shapes"},
+"admits-no-value": {"dfnID":"admits-no-value","dfnText":"admits no value","external":false,"refSections":[{"refs":[{"id":"ref-for-admits-no-value"}],"title":"3.2. Preliminaries"}],"url":"#admits-no-value"},
+"aligned": {"dfnID":"aligned","dfnText":"aligned","external":false,"refSections":[{"refs":[{"id":"ref-for-aligned"}],"title":"2.2. Preliminaries"},{"refs":[{"id":"ref-for-aligned\u2460"}],"title":"2.3. Logical steps"},{"refs":[{"id":"ref-for-aligned\u2461"},{"id":"ref-for-aligned\u2462"}],"title":"3.3. Logical steps"}],"url":"#aligned"},
+"available-shapes": {"dfnID":"available-shapes","dfnText":"available shapes","external":false,"refSections":[{"refs":[{"id":"ref-for-available-shapes"}],"title":"2.1. Inputs"},{"refs":[{"id":"ref-for-available-shapes\u2460"}],"title":"2.3. Logical steps"}],"url":"#available-shapes"},
 "branch-star-pattern": {"dfnID":"branch-star-pattern","dfnText":"branch star patterns","external":false,"refSections":[{"refs":[{"id":"ref-for-branch-star-pattern"},{"id":"ref-for-branch-star-pattern\u2460"}],"title":"2.2. Preliminaries"},{"refs":[{"id":"ref-for-branch-star-pattern\u2461"},{"id":"ref-for-branch-star-pattern\u2462"}],"title":"2.3. Logical steps"}],"url":"#branch-star-pattern"},
-"client": {"dfnID":"client","dfnText":"Client","external":false,"refSections":[{"refs":[{"id":"ref-for-client"}],"title":"2.1. Inputs"},{"refs":[{"id":"ref-for-client\u2460"}],"title":"3. Subsumption result"}],"url":"#client"},
-"contained": {"dfnID":"contained","dfnText":"contained","external":false,"refSections":[{"refs":[{"id":"ref-for-contained"}],"title":"2.2. Preliminaries"},{"refs":[{"id":"ref-for-contained\u2460"},{"id":"ref-for-contained\u2461"},{"id":"ref-for-contained\u2462"},{"id":"ref-for-contained\u2463"}],"title":"2.3. Logical steps"}],"url":"#contained"},
-"declared-predicates": {"dfnID":"declared-predicates","dfnText":"declared predicates","external":false,"refSections":[{"refs":[{"id":"ref-for-declared-predicates"}],"title":"2.2. Preliminaries"}],"url":"#declared-predicates"},
-"describes": {"dfnID":"describes","dfnText":"describes","external":false,"refSections":[{"refs":[{"id":"ref-for-describes"},{"id":"ref-for-describes\u2460"},{"id":"ref-for-describes\u2461"}],"title":"2.3. Logical steps"},{"refs":[{"id":"ref-for-describes\u2462"},{"id":"ref-for-describes\u2463"},{"id":"ref-for-describes\u2464"}],"title":"3. Subsumption result"}],"url":"#describes"},
+"client": {"dfnID":"client","dfnText":"Client","external":false,"refSections":[{"refs":[{"id":"ref-for-client"},{"id":"ref-for-client\u2460"}],"title":"2.1. Inputs"},{"refs":[{"id":"ref-for-client\u2461"}],"title":"3.1. Inputs"},{"refs":[{"id":"ref-for-client\u2462"}],"title":"4. Subsumption result"}],"url":"#client"},
+"contained": {"dfnID":"contained","dfnText":"contained","external":false,"refSections":[{"refs":[{"id":"ref-for-contained"}],"title":"2.2. Preliminaries"},{"refs":[{"id":"ref-for-contained\u2460"},{"id":"ref-for-contained\u2461"},{"id":"ref-for-contained\u2462"},{"id":"ref-for-contained\u2463"}],"title":"2.3. Logical steps"},{"refs":[{"id":"ref-for-contained\u2464"}],"title":"3.2. Preliminaries"},{"refs":[{"id":"ref-for-contained\u2465"},{"id":"ref-for-contained\u2466"},{"id":"ref-for-contained\u2467"}],"title":"3.3. Logical steps"},{"refs":[{"id":"ref-for-contained\u2468"}],"title":"3.4. Handling constructs outside the profile"}],"url":"#contained"},
+"corresponds": {"dfnID":"corresponds","dfnText":"corresponds","external":false,"refSections":[{"refs":[{"id":"ref-for-corresponds"}],"title":"3.3. Logical steps"},{"refs":[{"id":"ref-for-corresponds\u2460"}],"title":"4. Subsumption result"}],"url":"#corresponds"},
+"declared-predicates": {"dfnID":"declared-predicates","dfnText":"declared predicates","external":false,"refSections":[{"refs":[{"id":"ref-for-declared-predicates"}],"title":"2.2. Preliminaries"},{"refs":[{"id":"ref-for-declared-predicates\u2460"}],"title":"3.2. Preliminaries"}],"url":"#declared-predicates"},
+"describes": {"dfnID":"describes","dfnText":"describes","external":false,"refSections":[{"refs":[{"id":"ref-for-describes"}],"title":"2.1. Inputs"},{"refs":[{"id":"ref-for-describes\u2460"},{"id":"ref-for-describes\u2461"},{"id":"ref-for-describes\u2462"}],"title":"2.3. Logical steps"},{"refs":[{"id":"ref-for-describes\u2463"},{"id":"ref-for-describes\u2464"},{"id":"ref-for-describes\u2465"}],"title":"4. Subsumption result"}],"url":"#describes"},
+"entailed": {"dfnID":"entailed","dfnText":"entailed","external":false,"refSections":[{"refs":[{"id":"ref-for-entailed"}],"title":"3.2. Preliminaries"}],"url":"#entailed"},
+"excluded": {"dfnID":"excluded","dfnText":"excluded","external":false,"refSections":[{"refs":[{"id":"ref-for-excluded"}],"title":"3.3. Logical steps"}],"url":"#excluded"},
 "graph-star-pattern": {"dfnID":"graph-star-pattern","dfnText":"graph star pattern","external":false,"refSections":[{"refs":[{"id":"ref-for-graph-star-pattern"},{"id":"ref-for-graph-star-pattern\u2460"}],"title":"2.2. Preliminaries"}],"url":"#graph-star-pattern"},
-"implied-property-constraints": {"dfnID":"implied-property-constraints","dfnText":"implied property constraints","external":false,"refSections":[{"refs":[{"id":"ref-for-implied-property-constraints"}],"title":"2.2. Preliminaries"},{"refs":[{"id":"ref-for-implied-property-constraints\u2460"}],"title":"2.3. Logical steps"}],"url":"#implied-property-constraints"},
+"hierarchy": {"dfnID":"hierarchy","dfnText":"hierarchy","external":false,"refSections":[{"refs":[{"id":"ref-for-hierarchy"}],"title":"3.2. Preliminaries"}],"url":"#hierarchy"},
+"implied-property-constraints": {"dfnID":"implied-property-constraints","dfnText":"implied property constraints","external":false,"refSections":[{"refs":[{"id":"ref-for-implied-property-constraints"}],"title":"2.2. Preliminaries"},{"refs":[{"id":"ref-for-implied-property-constraints\u2460"}],"title":"2.3. Logical steps"},{"refs":[{"id":"ref-for-implied-property-constraints\u2461"}],"title":"3.2. Preliminaries"}],"url":"#implied-property-constraints"},
 "input-query": {"dfnID":"input-query","dfnText":"input query","external":false,"refSections":[{"refs":[{"id":"ref-for-input-query"}],"title":"2. Query-shape subsumption algorithm"},{"refs":[{"id":"ref-for-input-query\u2460"},{"id":"ref-for-input-query\u2461"}],"title":"2.1. Inputs"},{"refs":[{"id":"ref-for-input-query\u2462"},{"id":"ref-for-input-query\u2463"},{"id":"ref-for-input-query\u2464"}],"title":"2.2. Preliminaries"},{"refs":[{"id":"ref-for-input-query\u2465"}],"title":"2.3. Logical steps"}],"url":"#input-query"},
-"input-shape": {"dfnID":"input-shape","dfnText":"input shape","external":false,"refSections":[{"refs":[{"id":"ref-for-input-shape"}],"title":"2. Query-shape subsumption algorithm"},{"refs":[{"id":"ref-for-input-shape\u2460"},{"id":"ref-for-input-shape\u2461"}],"title":"2.1. Inputs"},{"refs":[{"id":"ref-for-input-shape\u2462"},{"id":"ref-for-input-shape\u2463"},{"id":"ref-for-input-shape\u2464"},{"id":"ref-for-input-shape\u2465"},{"id":"ref-for-input-shape\u2466"},{"id":"ref-for-input-shape\u2467"}],"title":"2.2. Preliminaries"},{"refs":[{"id":"ref-for-input-shape\u2468"}],"title":"2.3. Logical steps"},{"refs":[{"id":"ref-for-input-shape\u2460\u24ea"}],"title":"2.4.1. Handling constructs outside the profile"}],"url":"#input-shape"},
+"input-shape": {"dfnID":"input-shape","dfnText":"input shape","external":false,"refSections":[{"refs":[{"id":"ref-for-input-shape"}],"title":"2. Query-shape subsumption algorithm"},{"refs":[{"id":"ref-for-input-shape\u2460"},{"id":"ref-for-input-shape\u2461"},{"id":"ref-for-input-shape\u2462"}],"title":"2.1. Inputs"},{"refs":[{"id":"ref-for-input-shape\u2463"},{"id":"ref-for-input-shape\u2464"},{"id":"ref-for-input-shape\u2465"},{"id":"ref-for-input-shape\u2466"},{"id":"ref-for-input-shape\u2467"},{"id":"ref-for-input-shape\u2468"}],"title":"2.2. Preliminaries"},{"refs":[{"id":"ref-for-input-shape\u2460\u24ea"}],"title":"2.3. Logical steps"},{"refs":[{"id":"ref-for-input-shape\u2460\u2460"}],"title":"2.4.1. Handling constructs outside the profile"}],"url":"#input-shape"},
 "input-shape-translation": {"dfnID":"input-shape-translation","dfnText":"input-shape translation","external":false,"refSections":[{"refs":[{"id":"ref-for-input-shape-translation"}],"title":"2.1. Inputs"},{"refs":[{"id":"ref-for-input-shape-translation\u2460"},{"id":"ref-for-input-shape-translation\u2461"},{"id":"ref-for-input-shape-translation\u2462"},{"id":"ref-for-input-shape-translation\u2463"}],"title":"2.2. Preliminaries"},{"refs":[{"id":"ref-for-input-shape-translation\u2464"}],"title":"2.3. Logical steps"}],"url":"#input-shape-translation"},
-"negated-triple-pattern": {"dfnID":"negated-triple-pattern","dfnText":"negated triple pattern","external":false,"refSections":[{"refs":[{"id":"ref-for-negated-triple-pattern"}],"title":"2.1. Inputs"},{"refs":[{"id":"ref-for-negated-triple-pattern\u2460"},{"id":"ref-for-negated-triple-pattern\u2461"},{"id":"ref-for-negated-triple-pattern\u2462"},{"id":"ref-for-negated-triple-pattern\u2463"},{"id":"ref-for-negated-triple-pattern\u2464"}],"title":"2.2. Preliminaries"},{"refs":[{"id":"ref-for-negated-triple-pattern\u2465"}],"title":"2.3. Logical steps"},{"refs":[{"id":"ref-for-negated-triple-pattern\u2466"},{"id":"ref-for-negated-triple-pattern\u2467"}],"title":"2.4. Supported constraint profile"},{"refs":[{"id":"ref-for-negated-triple-pattern\u2468"},{"id":"ref-for-negated-triple-pattern\u2460\u24ea"}],"title":"2.4.1. Handling constructs outside the profile"},{"refs":[{"id":"ref-for-negated-triple-pattern\u2460\u2460"},{"id":"ref-for-negated-triple-pattern\u2460\u2461"}],"title":"3. Subsumption result"}],"url":"#negated-triple-pattern"},
-"negative-contradiction": {"dfnID":"negative-contradiction","dfnText":"negative contradiction","external":false,"refSections":[{"refs":[{"id":"ref-for-negative-contradiction"},{"id":"ref-for-negative-contradiction\u2460"}],"title":"2.2. Preliminaries"},{"refs":[{"id":"ref-for-negative-contradiction\u2461"},{"id":"ref-for-negative-contradiction\u2462"},{"id":"ref-for-negative-contradiction\u2463"}],"title":"2.3. Logical steps"},{"refs":[{"id":"ref-for-negative-contradiction\u2464"},{"id":"ref-for-negative-contradiction\u2465"},{"id":"ref-for-negative-contradiction\u2466"}],"title":"3. Subsumption result"}],"url":"#negative-contradiction"},
-"negative-property-constraint": {"dfnID":"negative-property-constraint","dfnText":"negative property constraint","external":false,"refSections":[{"refs":[{"id":"ref-for-negative-property-constraint"},{"id":"ref-for-negative-property-constraint\u2460"},{"id":"ref-for-negative-property-constraint\u2461"},{"id":"ref-for-negative-property-constraint\u2462"},{"id":"ref-for-negative-property-constraint\u2463"},{"id":"ref-for-negative-property-constraint\u2464"}],"title":"2.2. Preliminaries"},{"refs":[{"id":"ref-for-negative-property-constraint\u2465"}],"title":"2.4. Supported constraint profile"}],"url":"#negative-property-constraint"},
+"met": {"dfnID":"met","dfnText":"met","external":false,"refSections":[{"refs":[{"id":"ref-for-met"},{"id":"ref-for-met\u2460"}],"title":"3.3. Logical steps"}],"url":"#met"},
+"negated-triple-pattern": {"dfnID":"negated-triple-pattern","dfnText":"negated triple pattern","external":false,"refSections":[{"refs":[{"id":"ref-for-negated-triple-pattern"}],"title":"2.1. Inputs"},{"refs":[{"id":"ref-for-negated-triple-pattern\u2460"},{"id":"ref-for-negated-triple-pattern\u2461"},{"id":"ref-for-negated-triple-pattern\u2462"},{"id":"ref-for-negated-triple-pattern\u2463"},{"id":"ref-for-negated-triple-pattern\u2464"}],"title":"2.2. Preliminaries"},{"refs":[{"id":"ref-for-negated-triple-pattern\u2465"}],"title":"2.3. Logical steps"},{"refs":[{"id":"ref-for-negated-triple-pattern\u2466"},{"id":"ref-for-negated-triple-pattern\u2467"}],"title":"2.4. Supported constraint profile"},{"refs":[{"id":"ref-for-negated-triple-pattern\u2468"},{"id":"ref-for-negated-triple-pattern\u2460\u24ea"}],"title":"2.4.1. Handling constructs outside the profile"},{"refs":[{"id":"ref-for-negated-triple-pattern\u2460\u2460"},{"id":"ref-for-negated-triple-pattern\u2460\u2461"}],"title":"4. Subsumption result"}],"url":"#negated-triple-pattern"},
+"negative-contradiction": {"dfnID":"negative-contradiction","dfnText":"negative contradiction","external":false,"refSections":[{"refs":[{"id":"ref-for-negative-contradiction"},{"id":"ref-for-negative-contradiction\u2460"}],"title":"2.2. Preliminaries"},{"refs":[{"id":"ref-for-negative-contradiction\u2461"},{"id":"ref-for-negative-contradiction\u2462"},{"id":"ref-for-negative-contradiction\u2463"}],"title":"2.3. Logical steps"},{"refs":[{"id":"ref-for-negative-contradiction\u2464"}],"title":"3.2. Preliminaries"},{"refs":[{"id":"ref-for-negative-contradiction\u2465"},{"id":"ref-for-negative-contradiction\u2466"},{"id":"ref-for-negative-contradiction\u2467"}],"title":"4. Subsumption result"}],"url":"#negative-contradiction"},
+"negative-property-constraint": {"dfnID":"negative-property-constraint","dfnText":"negative property constraint","external":false,"refSections":[{"refs":[{"id":"ref-for-negative-property-constraint"},{"id":"ref-for-negative-property-constraint\u2460"},{"id":"ref-for-negative-property-constraint\u2461"},{"id":"ref-for-negative-property-constraint\u2462"},{"id":"ref-for-negative-property-constraint\u2463"},{"id":"ref-for-negative-property-constraint\u2464"}],"title":"2.2. Preliminaries"},{"refs":[{"id":"ref-for-negative-property-constraint\u2465"}],"title":"2.4. Supported constraint profile"},{"refs":[{"id":"ref-for-negative-property-constraint\u2466"},{"id":"ref-for-negative-property-constraint\u2467"}],"title":"3.2. Preliminaries"}],"url":"#negative-property-constraint"},
 "normalized-input": {"dfnID":"normalized-input","dfnText":"normalized input","external":false,"refSections":[{"refs":[{"id":"ref-for-normalized-input"},{"id":"ref-for-normalized-input\u2460"}],"title":"2.1. Inputs"},{"refs":[{"id":"ref-for-normalized-input\u2461"},{"id":"ref-for-normalized-input\u2462"},{"id":"ref-for-normalized-input\u2463"},{"id":"ref-for-normalized-input\u2464"},{"id":"ref-for-normalized-input\u2465"},{"id":"ref-for-normalized-input\u2466"}],"title":"2.2. Preliminaries"},{"refs":[{"id":"ref-for-normalized-input\u2467"},{"id":"ref-for-normalized-input\u2468"}],"title":"2.3. Logical steps"},{"refs":[{"id":"ref-for-normalized-input\u2460\u24ea"}],"title":"2.4.1. Handling constructs outside the profile"}],"url":"#normalized-input"},
-"normalized-shape": {"dfnID":"normalized-shape","dfnText":"normalized shape","external":false,"refSections":[{"refs":[{"id":"ref-for-normalized-shape"},{"id":"ref-for-normalized-shape\u2460"}],"title":"2.1. Inputs"},{"refs":[{"id":"ref-for-normalized-shape\u2461"},{"id":"ref-for-normalized-shape\u2462"},{"id":"ref-for-normalized-shape\u2463"},{"id":"ref-for-normalized-shape\u2464"}],"title":"2.2. Preliminaries"},{"refs":[{"id":"ref-for-normalized-shape\u2465"},{"id":"ref-for-normalized-shape\u2466"}],"title":"2.3. Logical steps"},{"refs":[{"id":"ref-for-normalized-shape\u2467"}],"title":"2.4. Supported constraint profile"}],"url":"#normalized-shape"},
+"normalized-shape": {"dfnID":"normalized-shape","dfnText":"normalized shape","external":false,"refSections":[{"refs":[{"id":"ref-for-normalized-shape"},{"id":"ref-for-normalized-shape\u2460"}],"title":"2.1. Inputs"},{"refs":[{"id":"ref-for-normalized-shape\u2461"},{"id":"ref-for-normalized-shape\u2462"},{"id":"ref-for-normalized-shape\u2463"},{"id":"ref-for-normalized-shape\u2464"}],"title":"2.2. Preliminaries"},{"refs":[{"id":"ref-for-normalized-shape\u2465"},{"id":"ref-for-normalized-shape\u2466"}],"title":"2.3. Logical steps"},{"refs":[{"id":"ref-for-normalized-shape\u2467"}],"title":"2.4. Supported constraint profile"},{"refs":[{"id":"ref-for-normalized-shape\u2468"}],"title":"3.2. Preliminaries"},{"refs":[{"id":"ref-for-normalized-shape\u2460\u24ea"}],"title":"3.3. Logical steps"}],"url":"#normalized-shape"},
 "object-constraint": {"dfnID":"object-constraint","dfnText":"object constraint","external":false,"refSections":[{"refs":[{"id":"ref-for-object-constraint"},{"id":"ref-for-object-constraint\u2460"}],"title":"2.2. Preliminaries"}],"url":"#object-constraint"},
 "pattern-shape-match": {"dfnID":"pattern-shape-match","dfnText":"pattern-shape match","external":false,"refSections":[{"refs":[{"id":"ref-for-pattern-shape-match"},{"id":"ref-for-pattern-shape-match\u2460"},{"id":"ref-for-pattern-shape-match\u2461"}],"title":"2.2. Preliminaries"},{"refs":[{"id":"ref-for-pattern-shape-match\u2462"}],"title":"2.3. Logical steps"}],"url":"#pattern-shape-match"},
-"property-constraint": {"dfnID":"property-constraint","dfnText":"property constraint","external":false,"refSections":[{"refs":[{"id":"ref-for-property-constraint"},{"id":"ref-for-property-constraint\u2460"}],"title":"2.2. Preliminaries"}],"url":"#property-constraint"},
-"query-shape-subsumption-algorithm": {"dfnID":"query-shape-subsumption-algorithm","dfnText":"query-shape subsumption algorithm","external":false,"refSections":[],"url":"#query-shape-subsumption-algorithm"},
-"refuted": {"dfnID":"refuted","dfnText":"refuted","external":false,"refSections":[{"refs":[{"id":"ref-for-refuted"}],"title":"2.3. Logical steps"},{"refs":[{"id":"ref-for-refuted\u2460"}],"title":"3. Subsumption result"}],"url":"#refuted"},
-"rejected": {"dfnID":"rejected","dfnText":"rejected","external":false,"refSections":[{"refs":[{"id":"ref-for-rejected"},{"id":"ref-for-rejected\u2460"}],"title":"2.2. Preliminaries"},{"refs":[{"id":"ref-for-rejected\u2461"},{"id":"ref-for-rejected\u2462"}],"title":"2.3. Logical steps"},{"refs":[{"id":"ref-for-rejected\u2463"},{"id":"ref-for-rejected\u2464"},{"id":"ref-for-rejected\u2465"}],"title":"3. Subsumption result"}],"url":"#rejected"},
+"possible": {"dfnID":"possible","dfnText":"possible","external":false,"refSections":[{"refs":[{"id":"ref-for-possible"}],"title":"3.3. Logical steps"}],"url":"#possible"},
+"property-constraint": {"dfnID":"property-constraint","dfnText":"property constraint","external":false,"refSections":[{"refs":[{"id":"ref-for-property-constraint"},{"id":"ref-for-property-constraint\u2460"}],"title":"2.2. Preliminaries"},{"refs":[{"id":"ref-for-property-constraint\u2461"}],"title":"3.2. Preliminaries"}],"url":"#property-constraint"},
+"provided-shapes": {"dfnID":"provided-shapes","dfnText":"provided shapes","external":false,"refSections":[],"url":"#provided-shapes"},
+"query-shape-subsumption-algorithm": {"dfnID":"query-shape-subsumption-algorithm","dfnText":"query-shape subsumption algorithm","external":false,"refSections":[{"refs":[{"id":"ref-for-query-shape-subsumption-algorithm"}],"title":"3. Shape-shape subsumption algorithm"},{"refs":[{"id":"ref-for-query-shape-subsumption-algorithm\u2460"}],"title":"3.1. Inputs"},{"refs":[{"id":"ref-for-query-shape-subsumption-algorithm\u2461"}],"title":"3.2. Preliminaries"},{"refs":[{"id":"ref-for-query-shape-subsumption-algorithm\u2462"}],"title":"3.3. Logical steps"}],"url":"#query-shape-subsumption-algorithm"},
+"refuted": {"dfnID":"refuted","dfnText":"refuted","external":false,"refSections":[{"refs":[{"id":"ref-for-refuted"}],"title":"2.3. Logical steps"},{"refs":[{"id":"ref-for-refuted\u2460"}],"title":"4. Subsumption result"}],"url":"#refuted"},
+"rejected": {"dfnID":"rejected","dfnText":"rejected","external":false,"refSections":[{"refs":[{"id":"ref-for-rejected"},{"id":"ref-for-rejected\u2460"}],"title":"2.2. Preliminaries"},{"refs":[{"id":"ref-for-rejected\u2461"},{"id":"ref-for-rejected\u2462"}],"title":"2.3. Logical steps"},{"refs":[{"id":"ref-for-rejected\u2463"},{"id":"ref-for-rejected\u2464"},{"id":"ref-for-rejected\u2465"}],"title":"3.3. Logical steps"},{"refs":[{"id":"ref-for-rejected\u2466"},{"id":"ref-for-rejected\u2467"},{"id":"ref-for-rejected\u2468"},{"id":"ref-for-rejected\u2460\u24ea"}],"title":"4. Subsumption result"}],"url":"#rejected"},
 "rejection-guarantee": {"dfnID":"rejection-guarantee","dfnText":"rejection guarantee","external":false,"refSections":[{"refs":[{"id":"ref-for-rejection-guarantee"}],"title":"2.4.1. Handling constructs outside the profile"}],"url":"#rejection-guarantee"},
+"required-shapes": {"dfnID":"required-shapes","dfnText":"required shapes","external":false,"refSections":[],"url":"#required-shapes"},
 "resource": {"dfnID":"resource","dfnText":"Resource","external":false,"refSections":[{"refs":[{"id":"ref-for-resource"}],"title":"1. Introduction"},{"refs":[{"id":"ref-for-resource\u2460"}],"title":"2. Query-shape subsumption algorithm"},{"refs":[{"id":"ref-for-resource\u2461"}],"title":"2.1. Inputs"}],"url":"#resource"},
-"resource-shapes": {"dfnID":"resource-shapes","dfnText":"resource shapes","external":false,"refSections":[{"refs":[{"id":"ref-for-resource-shapes"}],"title":"1.2. Terminology"},{"refs":[{"id":"ref-for-resource-shapes\u2460"}],"title":"2. Query-shape subsumption algorithm"},{"refs":[{"id":"ref-for-resource-shapes\u2461"}],"title":"2.1. Inputs"},{"refs":[{"id":"ref-for-resource-shapes\u2462"}],"title":"2.2. Preliminaries"},{"refs":[{"id":"ref-for-resource-shapes\u2463"},{"id":"ref-for-resource-shapes\u2464"},{"id":"ref-for-resource-shapes\u2465"}],"title":"2.3. Logical steps"},{"refs":[{"id":"ref-for-resource-shapes\u2466"},{"id":"ref-for-resource-shapes\u2467"}],"title":"3. Subsumption result"}],"url":"#resource-shapes"},
+"resource-shapes": {"dfnID":"resource-shapes","dfnText":"resource shapes","external":false,"refSections":[{"refs":[{"id":"ref-for-resource-shapes"}],"title":"1.2. Terminology"},{"refs":[{"id":"ref-for-resource-shapes\u2460"}],"title":"2. Query-shape subsumption algorithm"},{"refs":[{"id":"ref-for-resource-shapes\u2461"},{"id":"ref-for-resource-shapes\u2462"}],"title":"2.1. Inputs"},{"refs":[{"id":"ref-for-resource-shapes\u2463"}],"title":"2.2. Preliminaries"},{"refs":[{"id":"ref-for-resource-shapes\u2464"},{"id":"ref-for-resource-shapes\u2465"},{"id":"ref-for-resource-shapes\u2466"}],"title":"2.3. Logical steps"},{"refs":[{"id":"ref-for-resource-shapes\u2467"},{"id":"ref-for-resource-shapes\u2468"}],"title":"4. Subsumption result"}],"url":"#resource-shapes"},
 "shape": {"dfnID":"shape","dfnText":"Shape","external":false,"refSections":[{"refs":[{"id":"ref-for-shape"}],"title":"1.2. Terminology"},{"refs":[{"id":"ref-for-shape\u2460"}],"title":"2.3. Logical steps"}],"url":"#shape"},
 "shape-body": {"dfnID":"shape-body","dfnText":"shape body","external":false,"refSections":[{"refs":[{"id":"ref-for-shape-body"},{"id":"ref-for-shape-body\u2460"},{"id":"ref-for-shape-body\u2461"}],"title":"2.2. Preliminaries"},{"refs":[{"id":"ref-for-shape-body\u2462"}],"title":"2.3. Logical steps"}],"url":"#shape-body"},
-"shape-targets": {"dfnID":"shape-targets","dfnText":"shape targets","external":false,"refSections":[{"refs":[{"id":"ref-for-shape-targets"},{"id":"ref-for-shape-targets\u2460"},{"id":"ref-for-shape-targets\u2461"},{"id":"ref-for-shape-targets\u2462"}],"title":"2.2. Preliminaries"},{"refs":[{"id":"ref-for-shape-targets\u2463"},{"id":"ref-for-shape-targets\u2464"}],"title":"2.3. Logical steps"},{"refs":[{"id":"ref-for-shape-targets\u2465"}],"title":"2.4. Supported constraint profile"},{"refs":[{"id":"ref-for-shape-targets\u2466"}],"title":"2.4.1. Handling constructs outside the profile"},{"refs":[{"id":"ref-for-shape-targets\u2467"}],"title":"3. Subsumption result"}],"url":"#shape-targets"},
-"star-pattern": {"dfnID":"star-pattern","dfnText":"star pattern","external":false,"refSections":[{"refs":[{"id":"ref-for-star-pattern"}],"title":"2. Query-shape subsumption algorithm"},{"refs":[{"id":"ref-for-star-pattern\u2460"},{"id":"ref-for-star-pattern\u2461"}],"title":"2.1. Inputs"},{"refs":[{"id":"ref-for-star-pattern\u2462"},{"id":"ref-for-star-pattern\u2463"},{"id":"ref-for-star-pattern\u2464"},{"id":"ref-for-star-pattern\u2465"},{"id":"ref-for-star-pattern\u2466"},{"id":"ref-for-star-pattern\u2467"}],"title":"2.2. Preliminaries"},{"refs":[{"id":"ref-for-star-pattern\u2468"},{"id":"ref-for-star-pattern\u2460\u24ea"},{"id":"ref-for-star-pattern\u2460\u2460"}],"title":"2.3. Logical steps"},{"refs":[{"id":"ref-for-star-pattern\u2460\u2461"},{"id":"ref-for-star-pattern\u2460\u2462"}],"title":"2.4.1. Handling constructs outside the profile"}],"url":"#star-pattern"},
-"star-pattern-dependency": {"dfnID":"star-pattern-dependency","dfnText":"star-pattern dependency","external":false,"refSections":[{"refs":[{"id":"ref-for-star-pattern-dependency"},{"id":"ref-for-star-pattern-dependency\u2460"}],"title":"2.1. Inputs"},{"refs":[{"id":"ref-for-star-pattern-dependency\u2461"},{"id":"ref-for-star-pattern-dependency\u2462"},{"id":"ref-for-star-pattern-dependency\u2463"}],"title":"2.2. Preliminaries"},{"refs":[{"id":"ref-for-star-pattern-dependency\u2464"},{"id":"ref-for-star-pattern-dependency\u2465"},{"id":"ref-for-star-pattern-dependency\u2466"}],"title":"2.3. Logical steps"},{"refs":[{"id":"ref-for-star-pattern-dependency\u2467"}],"title":"3. Subsumption result"}],"url":"#star-pattern-dependency"},
+"shape-constraint": {"dfnID":"shape-constraint","dfnText":"shape constraints","external":false,"refSections":[{"refs":[{"id":"ref-for-shape-constraint"}],"title":"3.3. Logical steps"}],"url":"#shape-constraint"},
+"shape-contradiction": {"dfnID":"shape-contradiction","dfnText":"shape contradiction","external":false,"refSections":[{"refs":[{"id":"ref-for-shape-contradiction"}],"title":"3.3. Logical steps"}],"url":"#shape-contradiction"},
+"shape-shape-subsumption-algorithm": {"dfnID":"shape-shape-subsumption-algorithm","dfnText":"shape-shape subsumption algorithm","external":false,"refSections":[{"refs":[{"id":"ref-for-shape-shape-subsumption-algorithm"}],"title":"2.1. Inputs"},{"refs":[{"id":"ref-for-shape-shape-subsumption-algorithm\u2460"},{"id":"ref-for-shape-shape-subsumption-algorithm\u2461"}],"title":"4. Subsumption result"}],"url":"#shape-shape-subsumption-algorithm"},
+"shape-targets": {"dfnID":"shape-targets","dfnText":"shape targets","external":false,"refSections":[{"refs":[{"id":"ref-for-shape-targets"}],"title":"2.1. Inputs"},{"refs":[{"id":"ref-for-shape-targets\u2460"},{"id":"ref-for-shape-targets\u2461"},{"id":"ref-for-shape-targets\u2462"},{"id":"ref-for-shape-targets\u2463"}],"title":"2.2. Preliminaries"},{"refs":[{"id":"ref-for-shape-targets\u2464"},{"id":"ref-for-shape-targets\u2465"},{"id":"ref-for-shape-targets\u2466"},{"id":"ref-for-shape-targets\u2467"}],"title":"2.3. Logical steps"},{"refs":[{"id":"ref-for-shape-targets\u2468"}],"title":"2.4. Supported constraint profile"},{"refs":[{"id":"ref-for-shape-targets\u2460\u24ea"}],"title":"2.4.1. Handling constructs outside the profile"},{"refs":[{"id":"ref-for-shape-targets\u2460\u2460"}],"title":"3.1. Inputs"},{"refs":[{"id":"ref-for-shape-targets\u2460\u2461"}],"title":"3.3. Logical steps"},{"refs":[{"id":"ref-for-shape-targets\u2460\u2462"}],"title":"4. Subsumption result"}],"url":"#shape-targets"},
+"star-pattern": {"dfnID":"star-pattern","dfnText":"star pattern","external":false,"refSections":[{"refs":[{"id":"ref-for-star-pattern"}],"title":"2. Query-shape subsumption algorithm"},{"refs":[{"id":"ref-for-star-pattern\u2460"},{"id":"ref-for-star-pattern\u2461"},{"id":"ref-for-star-pattern\u2462"}],"title":"2.1. Inputs"},{"refs":[{"id":"ref-for-star-pattern\u2463"},{"id":"ref-for-star-pattern\u2464"},{"id":"ref-for-star-pattern\u2465"},{"id":"ref-for-star-pattern\u2466"},{"id":"ref-for-star-pattern\u2467"},{"id":"ref-for-star-pattern\u2468"}],"title":"2.2. Preliminaries"},{"refs":[{"id":"ref-for-star-pattern\u2460\u24ea"},{"id":"ref-for-star-pattern\u2460\u2460"},{"id":"ref-for-star-pattern\u2460\u2461"}],"title":"2.3. Logical steps"},{"refs":[{"id":"ref-for-star-pattern\u2460\u2462"},{"id":"ref-for-star-pattern\u2460\u2463"}],"title":"2.4.1. Handling constructs outside the profile"}],"url":"#star-pattern"},
+"star-pattern-dependency": {"dfnID":"star-pattern-dependency","dfnText":"star-pattern dependency","external":false,"refSections":[{"refs":[{"id":"ref-for-star-pattern-dependency"},{"id":"ref-for-star-pattern-dependency\u2460"}],"title":"2.1. Inputs"},{"refs":[{"id":"ref-for-star-pattern-dependency\u2461"},{"id":"ref-for-star-pattern-dependency\u2462"},{"id":"ref-for-star-pattern-dependency\u2463"}],"title":"2.2. Preliminaries"},{"refs":[{"id":"ref-for-star-pattern-dependency\u2464"},{"id":"ref-for-star-pattern-dependency\u2465"},{"id":"ref-for-star-pattern-dependency\u2466"}],"title":"2.3. Logical steps"},{"refs":[{"id":"ref-for-star-pattern-dependency\u2467"}],"title":"4. Subsumption result"}],"url":"#star-pattern-dependency"},
 "star-shape-subsumption": {"dfnID":"star-shape-subsumption","dfnText":"star-shape subsumption","external":false,"refSections":[],"url":"#star-shape-subsumption"},
-"subsumption-result-definition": {"dfnID":"subsumption-result-definition","dfnText":"subsumption result","external":false,"refSections":[{"refs":[{"id":"ref-for-subsumption-result-definition"}],"title":"1. Introduction"},{"refs":[{"id":"ref-for-subsumption-result-definition\u2460"},{"id":"ref-for-subsumption-result-definition\u2461"}],"title":"2.3. Logical steps"},{"refs":[{"id":"ref-for-subsumption-result-definition\u2462"},{"id":"ref-for-subsumption-result-definition\u2463"}],"title":"2.4.1. Handling constructs outside the profile"},{"refs":[{"id":"ref-for-subsumption-result-definition\u2464"}],"title":"3. Subsumption result"}],"url":"#subsumption-result-definition"},
+"subclass": {"dfnID":"subclass","dfnText":"subclass","external":false,"refSections":[{"refs":[{"id":"ref-for-subclass"},{"id":"ref-for-subclass\u2460"}],"title":"3.2. Preliminaries"}],"url":"#subclass"},
+"subproperty": {"dfnID":"subproperty","dfnText":"subproperty","external":false,"refSections":[{"refs":[{"id":"ref-for-subproperty"}],"title":"3.2. Preliminaries"}],"url":"#subproperty"},
+"subsumption-result-definition": {"dfnID":"subsumption-result-definition","dfnText":"subsumption result","external":false,"refSections":[{"refs":[{"id":"ref-for-subsumption-result-definition"}],"title":"1. Introduction"},{"refs":[{"id":"ref-for-subsumption-result-definition\u2460"},{"id":"ref-for-subsumption-result-definition\u2461"}],"title":"2.3. Logical steps"},{"refs":[{"id":"ref-for-subsumption-result-definition\u2462"},{"id":"ref-for-subsumption-result-definition\u2463"}],"title":"2.4.1. Handling constructs outside the profile"},{"refs":[{"id":"ref-for-subsumption-result-definition\u2464"}],"title":"3. Shape-shape subsumption algorithm"},{"refs":[{"id":"ref-for-subsumption-result-definition\u2465"},{"id":"ref-for-subsumption-result-definition\u2466"}],"title":"3.3. Logical steps"},{"refs":[{"id":"ref-for-subsumption-result-definition\u2467"}],"title":"4. Subsumption result"}],"url":"#subsumption-result-definition"},
 "triple-pattern": {"dfnID":"triple-pattern","dfnText":"triple pattern","external":false,"refSections":[{"refs":[{"id":"ref-for-triple-pattern"}],"title":"2.1. Inputs"},{"refs":[{"id":"ref-for-triple-pattern\u2460"},{"id":"ref-for-triple-pattern\u2461"},{"id":"ref-for-triple-pattern\u2462"},{"id":"ref-for-triple-pattern\u2463"}],"title":"2.2. Preliminaries"},{"refs":[{"id":"ref-for-triple-pattern\u2464"}],"title":"2.3. Logical steps"},{"refs":[{"id":"ref-for-triple-pattern\u2465"}],"title":"2.4.1. Handling constructs outside the profile"}],"url":"#triple-pattern"},
-"unaligned": {"dfnID":"unaligned","dfnText":"unaligned","external":false,"refSections":[{"refs":[{"id":"ref-for-unaligned"}],"title":"2.3. Logical steps"},{"refs":[{"id":"ref-for-unaligned\u2460"}],"title":"3. Subsumption result"}],"url":"#unaligned"},
+"unaligned": {"dfnID":"unaligned","dfnText":"unaligned","external":false,"refSections":[{"refs":[{"id":"ref-for-unaligned"}],"title":"2.3. Logical steps"},{"refs":[{"id":"ref-for-unaligned\u2460"},{"id":"ref-for-unaligned\u2461"}],"title":"3.3. Logical steps"},{"refs":[{"id":"ref-for-unaligned\u2462"}],"title":"4. Subsumption result"}],"url":"#unaligned"},
 "unrestricted-triple-pattern": {"dfnID":"unrestricted-triple-pattern","dfnText":"unrestricted triple pattern","external":false,"refSections":[{"refs":[{"id":"ref-for-unrestricted-triple-pattern"},{"id":"ref-for-unrestricted-triple-pattern\u2460"}],"title":"2.2. Preliminaries"},{"refs":[{"id":"ref-for-unrestricted-triple-pattern\u2461"}],"title":"2.3. Logical steps"},{"refs":[{"id":"ref-for-unrestricted-triple-pattern\u2462"}],"title":"2.4.1. Handling constructs outside the profile"}],"url":"#unrestricted-triple-pattern"},
-"weakly-rejected": {"dfnID":"weakly-rejected","dfnText":"weakly rejected","external":false,"refSections":[{"refs":[{"id":"ref-for-weakly-rejected"},{"id":"ref-for-weakly-rejected\u2460"}],"title":"2.2. Preliminaries"},{"refs":[{"id":"ref-for-weakly-rejected\u2461"}],"title":"2.3. Logical steps"},{"refs":[{"id":"ref-for-weakly-rejected\u2462"}],"title":"3. Subsumption result"}],"url":"#weakly-rejected"},
+"weakly-rejected": {"dfnID":"weakly-rejected","dfnText":"weakly rejected","external":false,"refSections":[{"refs":[{"id":"ref-for-weakly-rejected"},{"id":"ref-for-weakly-rejected\u2460"}],"title":"2.2. Preliminaries"},{"refs":[{"id":"ref-for-weakly-rejected\u2461"},{"id":"ref-for-weakly-rejected\u2462"}],"title":"2.3. Logical steps"},{"refs":[{"id":"ref-for-weakly-rejected\u2463"},{"id":"ref-for-weakly-rejected\u2464"},{"id":"ref-for-weakly-rejected\u2465"}],"title":"3.3. Logical steps"},{"refs":[{"id":"ref-for-weakly-rejected\u2466"}],"title":"4. Subsumption result"}],"url":"#weakly-rejected"},
 };
 
 document.addEventListener("DOMContentLoaded", ()=>{
@@ -3877,18 +4113,24 @@ function genLinkingSyntaxes(dfn) {
 "use strict";
 {
 let refsData = {
+"#admits-no-value": {"displayText":"admits no value","export":true,"for_":[],"level":"1","normative":true,"shortname":"dishacled-subsumption","spec":"dishacled-subsumption-1","status":"local","text":"admits no value","type":"dfn","url":"#admits-no-value"},
 "#aligned": {"displayText":"aligned","export":true,"for_":[],"level":"1","normative":true,"shortname":"dishacled-subsumption","spec":"dishacled-subsumption-1","status":"local","text":"aligned","type":"dfn","url":"#aligned"},
 "#available-shapes": {"displayText":"available shapes","export":true,"for_":[],"level":"1","normative":true,"shortname":"dishacled-subsumption","spec":"dishacled-subsumption-1","status":"local","text":"available shapes","type":"dfn","url":"#available-shapes"},
 "#branch-star-pattern": {"displayText":"branch star pattern","export":true,"for_":[],"level":"1","normative":true,"shortname":"dishacled-subsumption","spec":"dishacled-subsumption-1","status":"local","text":"branch star pattern","type":"dfn","url":"#branch-star-pattern"},
 "#client": {"displayText":"client","export":true,"for_":[],"level":"1","normative":true,"shortname":"dishacled-subsumption","spec":"dishacled-subsumption-1","status":"local","text":"client","type":"dfn","url":"#client"},
 "#contained": {"displayText":"contained","export":true,"for_":[],"level":"1","normative":true,"shortname":"dishacled-subsumption","spec":"dishacled-subsumption-1","status":"local","text":"contained","type":"dfn","url":"#contained"},
+"#corresponds": {"displayText":"corresponds","export":true,"for_":[],"level":"1","normative":true,"shortname":"dishacled-subsumption","spec":"dishacled-subsumption-1","status":"local","text":"corresponds","type":"dfn","url":"#corresponds"},
 "#declared-predicates": {"displayText":"declared predicates","export":true,"for_":[],"level":"1","normative":true,"shortname":"dishacled-subsumption","spec":"dishacled-subsumption-1","status":"local","text":"declared predicates","type":"dfn","url":"#declared-predicates"},
 "#describes": {"displayText":"describes","export":true,"for_":[],"level":"1","normative":true,"shortname":"dishacled-subsumption","spec":"dishacled-subsumption-1","status":"local","text":"describes","type":"dfn","url":"#describes"},
+"#entailed": {"displayText":"entailed","export":true,"for_":[],"level":"1","normative":true,"shortname":"dishacled-subsumption","spec":"dishacled-subsumption-1","status":"local","text":"entailed","type":"dfn","url":"#entailed"},
+"#excluded": {"displayText":"excluded","export":true,"for_":[],"level":"1","normative":true,"shortname":"dishacled-subsumption","spec":"dishacled-subsumption-1","status":"local","text":"excluded","type":"dfn","url":"#excluded"},
 "#graph-star-pattern": {"displayText":"graph star pattern","export":true,"for_":[],"level":"1","normative":true,"shortname":"dishacled-subsumption","spec":"dishacled-subsumption-1","status":"local","text":"graph star pattern","type":"dfn","url":"#graph-star-pattern"},
+"#hierarchy": {"displayText":"hierarchy","export":true,"for_":[],"level":"1","normative":true,"shortname":"dishacled-subsumption","spec":"dishacled-subsumption-1","status":"local","text":"hierarchy","type":"dfn","url":"#hierarchy"},
 "#implied-property-constraints": {"displayText":"implied property constraints","export":true,"for_":[],"level":"1","normative":true,"shortname":"dishacled-subsumption","spec":"dishacled-subsumption-1","status":"local","text":"implied property constraints","type":"dfn","url":"#implied-property-constraints"},
 "#input-query": {"displayText":"input query","export":true,"for_":[],"level":"1","normative":true,"shortname":"dishacled-subsumption","spec":"dishacled-subsumption-1","status":"local","text":"input query","type":"dfn","url":"#input-query"},
 "#input-shape": {"displayText":"input shape","export":true,"for_":[],"level":"1","normative":true,"shortname":"dishacled-subsumption","spec":"dishacled-subsumption-1","status":"local","text":"input shape","type":"dfn","url":"#input-shape"},
 "#input-shape-translation": {"displayText":"input-shape translation","export":true,"for_":[],"level":"1","normative":true,"shortname":"dishacled-subsumption","spec":"dishacled-subsumption-1","status":"local","text":"input-shape translation","type":"dfn","url":"#input-shape-translation"},
+"#met": {"displayText":"met","export":true,"for_":[],"level":"1","normative":true,"shortname":"dishacled-subsumption","spec":"dishacled-subsumption-1","status":"local","text":"met","type":"dfn","url":"#met"},
 "#negated-triple-pattern": {"displayText":"negated triple pattern","export":true,"for_":[],"level":"1","normative":true,"shortname":"dishacled-subsumption","spec":"dishacled-subsumption-1","status":"local","text":"negated triple pattern","type":"dfn","url":"#negated-triple-pattern"},
 "#negative-contradiction": {"displayText":"negative contradiction","export":true,"for_":[],"level":"1","normative":true,"shortname":"dishacled-subsumption","spec":"dishacled-subsumption-1","status":"local","text":"negative contradiction","type":"dfn","url":"#negative-contradiction"},
 "#negative-property-constraint": {"displayText":"negative property constraint","export":true,"for_":[],"level":"1","normative":true,"shortname":"dishacled-subsumption","spec":"dishacled-subsumption-1","status":"local","text":"negative property constraint","type":"dfn","url":"#negative-property-constraint"},
@@ -3896,7 +4138,9 @@ let refsData = {
 "#normalized-shape": {"displayText":"normalized shape","export":true,"for_":[],"level":"1","normative":true,"shortname":"dishacled-subsumption","spec":"dishacled-subsumption-1","status":"local","text":"normalized shape","type":"dfn","url":"#normalized-shape"},
 "#object-constraint": {"displayText":"object constraint","export":true,"for_":[],"level":"1","normative":true,"shortname":"dishacled-subsumption","spec":"dishacled-subsumption-1","status":"local","text":"object constraint","type":"dfn","url":"#object-constraint"},
 "#pattern-shape-match": {"displayText":"pattern-shape match","export":true,"for_":[],"level":"1","normative":true,"shortname":"dishacled-subsumption","spec":"dishacled-subsumption-1","status":"local","text":"pattern-shape match","type":"dfn","url":"#pattern-shape-match"},
+"#possible": {"displayText":"possible","export":true,"for_":[],"level":"1","normative":true,"shortname":"dishacled-subsumption","spec":"dishacled-subsumption-1","status":"local","text":"possible","type":"dfn","url":"#possible"},
 "#property-constraint": {"displayText":"property constraint","export":true,"for_":[],"level":"1","normative":true,"shortname":"dishacled-subsumption","spec":"dishacled-subsumption-1","status":"local","text":"property constraint","type":"dfn","url":"#property-constraint"},
+"#query-shape-subsumption-algorithm": {"displayText":"query-shape subsumption algorithm","export":true,"for_":[],"level":"1","normative":true,"shortname":"dishacled-subsumption","spec":"dishacled-subsumption-1","status":"local","text":"query-shape subsumption algorithm","type":"dfn","url":"#query-shape-subsumption-algorithm"},
 "#refuted": {"displayText":"refuted","export":true,"for_":[],"level":"1","normative":true,"shortname":"dishacled-subsumption","spec":"dishacled-subsumption-1","status":"local","text":"refuted","type":"dfn","url":"#refuted"},
 "#rejected": {"displayText":"rejected","export":true,"for_":[],"level":"1","normative":true,"shortname":"dishacled-subsumption","spec":"dishacled-subsumption-1","status":"local","text":"rejected","type":"dfn","url":"#rejected"},
 "#rejection-guarantee": {"displayText":"rejection guarantee","export":true,"for_":[],"level":"1","normative":true,"shortname":"dishacled-subsumption","spec":"dishacled-subsumption-1","status":"local","text":"rejection guarantee","type":"dfn","url":"#rejection-guarantee"},
@@ -3904,9 +4148,14 @@ let refsData = {
 "#resource-shapes": {"displayText":"resource shapes","export":true,"for_":[],"level":"1","normative":true,"shortname":"dishacled-subsumption","spec":"dishacled-subsumption-1","status":"local","text":"resource shapes","type":"dfn","url":"#resource-shapes"},
 "#shape": {"displayText":"shape","export":true,"for_":[],"level":"1","normative":true,"shortname":"dishacled-subsumption","spec":"dishacled-subsumption-1","status":"local","text":"shape","type":"dfn","url":"#shape"},
 "#shape-body": {"displayText":"shape body","export":true,"for_":[],"level":"1","normative":true,"shortname":"dishacled-subsumption","spec":"dishacled-subsumption-1","status":"local","text":"shape body","type":"dfn","url":"#shape-body"},
+"#shape-constraint": {"displayText":"shape constraint","export":true,"for_":[],"level":"1","normative":true,"shortname":"dishacled-subsumption","spec":"dishacled-subsumption-1","status":"local","text":"shape constraint","type":"dfn","url":"#shape-constraint"},
+"#shape-contradiction": {"displayText":"shape contradiction","export":true,"for_":[],"level":"1","normative":true,"shortname":"dishacled-subsumption","spec":"dishacled-subsumption-1","status":"local","text":"shape contradiction","type":"dfn","url":"#shape-contradiction"},
+"#shape-shape-subsumption-algorithm": {"displayText":"shape-shape subsumption algorithm","export":true,"for_":[],"level":"1","normative":true,"shortname":"dishacled-subsumption","spec":"dishacled-subsumption-1","status":"local","text":"shape-shape subsumption algorithm","type":"dfn","url":"#shape-shape-subsumption-algorithm"},
 "#shape-targets": {"displayText":"shape targets","export":true,"for_":[],"level":"1","normative":true,"shortname":"dishacled-subsumption","spec":"dishacled-subsumption-1","status":"local","text":"shape targets","type":"dfn","url":"#shape-targets"},
 "#star-pattern": {"displayText":"star pattern","export":true,"for_":[],"level":"1","normative":true,"shortname":"dishacled-subsumption","spec":"dishacled-subsumption-1","status":"local","text":"star pattern","type":"dfn","url":"#star-pattern"},
 "#star-pattern-dependency": {"displayText":"star-pattern dependency","export":true,"for_":[],"level":"1","normative":true,"shortname":"dishacled-subsumption","spec":"dishacled-subsumption-1","status":"local","text":"star-pattern dependency","type":"dfn","url":"#star-pattern-dependency"},
+"#subclass": {"displayText":"subclass","export":true,"for_":[],"level":"1","normative":true,"shortname":"dishacled-subsumption","spec":"dishacled-subsumption-1","status":"local","text":"subclass","type":"dfn","url":"#subclass"},
+"#subproperty": {"displayText":"subproperty","export":true,"for_":[],"level":"1","normative":true,"shortname":"dishacled-subsumption","spec":"dishacled-subsumption-1","status":"local","text":"subproperty","type":"dfn","url":"#subproperty"},
 "#subsumption-result-definition": {"displayText":"subsumption result","export":true,"for_":[],"level":"1","normative":true,"shortname":"dishacled-subsumption","spec":"dishacled-subsumption-1","status":"local","text":"subsumption result","type":"dfn","url":"#subsumption-result-definition"},
 "#triple-pattern": {"displayText":"triple pattern","export":true,"for_":[],"level":"1","normative":true,"shortname":"dishacled-subsumption","spec":"dishacled-subsumption-1","status":"local","text":"triple pattern","type":"dfn","url":"#triple-pattern"},
 "#unaligned": {"displayText":"unaligned","export":true,"for_":[],"level":"1","normative":true,"shortname":"dishacled-subsumption","spec":"dishacled-subsumption-1","status":"local","text":"unaligned","type":"dfn","url":"#unaligned"},
