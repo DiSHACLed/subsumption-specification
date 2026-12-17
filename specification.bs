@@ -166,6 +166,13 @@ The algorithm accepts the following inputs:
     transitive, are resolved. They include the resource shapes, and may include shapes that are not resource shapes,
     such as shapes that a client left out of the resource shapes but that a resource shape still references.
 
+Used on its own, a shape without [=shape targets=] applies to no node in [[SHACL]]: it only constrains the nodes that
+another shape leads to through `sh:node`. The algorithm therefore ignores it, whether as the [=input shape=] or as a
+[=resource shapes|resource shape=]. An input shape without shape targets yields no [=star pattern=], so that relevance is
+undefined ([[#algorithm-steps]], step 1.4). A resource shape without shape targets binds no triple pattern, subsumes and
+[=describes=] no star pattern, and is never marked visitable; it remains one of the [=available shapes=], so that
+`sh:node` references to it still resolve.
+
 The algorithm evaluates both kinds of input in the same way. Its first step ([[#algorithm-steps]], brings either
 of them into a common form, the [=normalized input=] defined in [[#algorithm-preliminaries]], 
 which consists of [=triple patterns=] grouped into [=star patterns=] 
@@ -192,6 +199,7 @@ component of a pipeline.
 An [=input shape=] asking for places with a latitude, an optional name, and an address with a postal code.
 ```turtle
 ex:InputPlaceShape a sh:NodeShape;
+    sh:targetClass ex:Place;
     sh:property [
         sh:path ex:latitude;
         sh:datatype xsd:decimal;
@@ -214,7 +222,8 @@ Its [=normalized input=] is the same, up to variable names, as that of the follo
 `?address` stand for the focus nodes of `ex:InputPlaceShape` and `ex:InputAddressShape`.
 ```sparql
 SELECT * WHERE {
-    ?place ex:latitude ?latitude;
+    ?place a ex:Place;
+        ex:latitude ?latitude;
         ex:address ?address.
     OPTIONAL { 
         ?place ex:name ?name. 
@@ -224,7 +233,8 @@ SELECT * WHERE {
 }
 ```
 Both yield two [=star patterns=], about `?place` and `?address`, linked by a [=star-pattern dependency=] through
-`ex:address`. The triple pattern on `ex:name` is optional, because its constraint has no `sh:minCount`, and the
+`ex:address`. The class target yields the triple pattern on `rdf:type`, which `ex:InputAddressShape` does not, because
+SHACL ignores the targets of a shape reached through `sh:node`. The triple pattern on `ex:name` is optional, because its constraint has no `sh:minCount`, and the
 `sh:datatype` facet becomes the filter on `?latitude`.
 </div>
 
@@ -487,6 +497,7 @@ sets of IRIs, blank nodes, literals, and variables, respectively. The algorithm 
     The [=input-shape translation=] of `ex:InputPlaceShape`, from the example in [[#algorithm-inputs]], with <math><msub><mi>x</mi><mi>P</mi></msub></math> and <math><msub><mi>x</mi><mi>A</mi></msub></math> the focus nodes of `ex:InputPlaceShape` and `ex:InputAddressShape`.
 
     - body: the triple patterns
+        - <math><mrow><mo stretchy="false">(</mo><msub><mi>x</mi><mi>P</mi></msub><mo>,</mo><mi>rdf:type</mi><mo>,</mo><mi>ex:Place</mi><mo stretchy="false">)</mo></mrow></math>, required, from the class target;
         - <math><mrow><mo stretchy="false">(</mo><msub><mi>x</mi><mi>P</mi></msub><mo>,</mo><mi>ex:latitude</mi><mo>,</mo><msub><mi>o</mi><mn>1</mn></msub><mo stretchy="false">)</mo></mrow></math>, required;
         - <math><mrow><mo stretchy="false">(</mo><msub><mi>x</mi><mi>P</mi></msub><mo>,</mo><mi>ex:name</mi><mo>,</mo><msub><mi>o</mi><mn>2</mn></msub><mo stretchy="false">)</mo></mrow></math>, optional, since its constraint has no `sh:minCount`;
         - <math><mrow><mo stretchy="false">(</mo><msub><mi>x</mi><mi>P</mi></msub><mo>,</mo><mi>ex:address</mi><mo>,</mo><msub><mi>x</mi><mi>A</mi></msub><mo stretchy="false">)</mo></mrow></math>, required, which makes the
@@ -591,9 +602,9 @@ sets of IRIs, blank nodes, literals, and variables, respectively. The algorithm 
     `ex:PersonShape` does not declare, or `?address ex:zip ?zip`, which `ex:AddressShape` does not declare.
     </div>
 - <dfn>describes</dfn>: a [=resource shape=] describes a [=star pattern=] when its closedness and its
-    [=negative property constraints=] apply to every node that matches the star pattern. A shape without
-    [=shape targets=] describes every star pattern, and a shape reached through `sh:node` describes the nested star pattern
-    it resolves. A shape used on its own that has shape targets constrains their nodes only, so it describes a star
+    [=negative property constraints=] apply to every node that matches the star pattern. A shape reached
+    through `sh:node` describes the nested star pattern it resolves, and a resource shape without [=shape targets=], which
+    the algorithm ignores ([[#algorithm-inputs]]), describes none. A shape used on its own that has shape targets constrains their nodes only, so it describes a star
     pattern only when every node matching the star pattern is one of its focus nodes. This is the case when the star
     pattern (i) has as subject a constant, or a variable that <math><msub><mi>ν</mi><mi>Q</mi></msub></math> restricts to constants, that are all node targets
     of the shape;
@@ -655,12 +666,14 @@ Given the inputs described in [[#algorithm-inputs]], the algorithm proceeds as f
         supported profile ([[#algorithm-profile]]) are discarded, as specified in [[#out-of-profile]].
     2. An [=input shape=] is represented as a [=normalized shape=] <math><mi>S</mi></math>, as any SHACL shape is, and
         translated to the normalized input <math><mi>T</mi><mrow><mo stretchy="false">(</mo><mi>S</mi><mo stretchy="false">)</mo></mrow></math> by the [=input-shape translation=]. Its [=shape targets=] that
-        cannot be translated are discarded ([[#out-of-profile]]).
+        cannot be translated are discarded ([[#out-of-profile]]). An input shape without shape targets applies to no node
+        and yields no star pattern ([[#algorithm-inputs]]), so that step 1.4 applies.
     3. A triple pattern whose predicate is a variable is an <dfn>unrestricted triple pattern</dfn>. It yields no
         [=star pattern=], because a [=shape=] constrains named predicates, but it asks for every triple of a resource.
-        An input whose triple patterns are all unrestricted is therefore [=contained=] by any [=resource shape=], and every
-        resource shape must be marked visitable; without any resource shape, step 4.5 applies: the input is maximally unselective, which is a property of the input and not
-        a failure to assess it.
+        An input whose triple patterns are all unrestricted is therefore [=contained=] by any [=resource shape=] that has
+        [=shape targets=], and every such resource shape must be marked visitable: the input is maximally unselective,
+        which is a property of the input and not a failure to assess it. When no resource shape has shape targets, the
+        input is [=weakly rejected=], and without any resource shape, step 4.5 applies.
     4. Normalization must otherwise yield at least one [=star pattern=]. An input that yields none and contains no
         [=unrestricted triple pattern=] never asks the resource for data — its answer is the same whichever resource is
         considered — so relevance is undefined and a client must not assign it a [=subsumption result=]. An empty `WHERE`
@@ -669,7 +682,8 @@ Given the inputs described in [[#algorithm-inputs]], the algorithm proceeds as f
 2. **Normalize the resource shapes.** Each [=resource shape=], and each shape it reaches through `sh:node`, resolved among the [=available shapes=], becomes a
     [=normalized shape=]. A resource shape compared with a star pattern directly, rather than reached through `sh:node`, is
     used on its own, so its [=shape body=] includes the [=implied property constraints=] of its [=shape targets=].
-3. **Bind star patterns to resource shapes.** For every normalized star pattern and every resource shape, the algorithm:
+3. **Bind star patterns to resource shapes.** For every normalized star pattern and every resource shape that has
+    [=shape targets=], the algorithm:
     1. computes [=pattern-shape matches=] for predicates and supported object constraints;
     2. checks compatible datatype, class, numeric-bound, and regular-expression constraints;
     3. recursively evaluates dependent star patterns against referenced shapes, while tracking visited dependencies to terminate cycles.
