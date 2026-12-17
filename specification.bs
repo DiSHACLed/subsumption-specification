@@ -83,16 +83,15 @@ can answer a SPARQL [[!SPARQL11-QUERY]] query, or whether the output of one data
 This specification defines such subsumption relations, and the algorithms that assess them, independently of how the
 described data is published or found.
 
-It currently defines one relation, *query-shape subsumption* ([[#algorithm]]): to what degree the SHACL shapes that describe
-an RDF [=resource=] cover a given SHACL shape or SPARQL query. The result is a graded [=subsumption result=]
-([[#subsumption-result]]) rather than a Boolean one.
+It defines two relations. *Query-shape subsumption* ([[#algorithm]]) assesses to what degree the SHACL shapes that
+describe an RDF [=resource=] cover a given SHACL shape or SPARQL query. *Shape-shape subsumption* ([[#shape-algorithm]])
+assesses to what degree data described by SHACL shapes satisfies the constraints of other SHACL shapes. Both results are a
+graded [=subsumption result=] ([[#subsumption-result]]) rather than a Boolean one.
 The DiSHACLed DCAT shape annotation specification [[DISHACLED-SHAPE-ANNOTATION]] specifies how a client uses this relation
-to discover the datasets and data services of DCAT-AP catalogs that are relevant to a user's constraints.
+to discover the datasets and data services of DCAT-AP catalogs that are relevant to a user's constraints: query-shape
+subsumption for a SPARQL query, and shape-shape subsumption for a SHACL shape.
 
-Issue: Further subsumption relations, such as subsumption between SHACL shapes, are to be specified here as well,
-and to be supported by the implementation. Until then, [[DISHACLED-SHAPE-ANNOTATION]] approximates whether data of one
-shape satisfies another with query-shape subsumption, giving the latter as the [=input shape=] and the former as a
-[=resource shapes|resource shape=].
+Issue: The reference implementation does not support shape-shape subsumption yet.
 
 The reference implementation of query-shape subsumption is
 [subsumption-implementation](https://github.com/DiSHACLed/subsumption-implementation).
@@ -137,7 +136,8 @@ Within this document, the following namespace prefix bindings are used:
 - <dfn>Resource</dfn> refers to a source of RDF data, such as an RDF dataset or a data service, whose content is described
     by one or more [=shapes=], its [=resource shapes=]. In [[DISHACLED-SHAPE-ANNOTATION]], resources are the DCAT datasets,
     distributions, and data services listed in a catalog.
-- <dfn>Client</dfn> refers to an application that implements the [[#algorithm]], such as a discovery client [[DISHACLED-SHAPE-ANNOTATION]].
+- <dfn>Client</dfn> refers to an application that implements an algorithm of this specification ([[#algorithm]],
+    [[#shape-algorithm]]), such as a discovery client [[DISHACLED-SHAPE-ANNOTATION]].
 
 # Query-shape subsumption algorithm # {#algorithm}
 
@@ -160,8 +160,7 @@ The algorithm accepts the following inputs:
     - an <dfn>input query</dfn>: a SPARQL query defining the constraints to assess, such as a query provided by a user;
 2. the <dfn export>resource shapes</dfn>: the SHACL shapes that describe the candidate [=resource=] and decide its result.
     The [=client=] determines this set, which can be empty: [[DISHACLED-SHAPE-ANNOTATION]], for instance, uses the shapes that a
-    catalog associates with one input or output of the resource and that remain after role-based filtering or, to find the
-    data services that accept data a user provides, the user's own shape; and
+    catalog associates with one input or output of the resource and that remain after role-based filtering; and
 3. the <dfn export>available shapes</dfn>: the shapes in which the `sh:node` references of the resource shapes, direct or
     transitive, are resolved. They include the resource shapes, and may include shapes that are not resource shapes,
     such as shapes that a client left out of the resource shapes but that a resource shape still references.
@@ -190,10 +189,9 @@ are therefore stated over a normalized input <math><mi>Q</mi></math>, whichever 
 each of them as a [=normalized shape=]. The direction of that comparison is fixed: the input is the source and the resource
 shapes are the candidates. An implementation must not reverse this orientation, since containment means that a
 resource shape covers the constraints expressed by the input.
-Which shapes play which part is up to the [=client=]: to assess whether data described by one shape satisfies the
-constraints of another, a client gives the latter as the [=input shape=] and the former as a resource shape.
-[[DISHACLED-SHAPE-ANNOTATION]] does so to find the data services that accept data a user provides, such as the next
-component of a pipeline.
+Which shapes play which part is up to the [=client=]. To assess whether data described by one shape satisfies the
+constraints of another, the [=shape-shape subsumption algorithm=] is more precise, as it also compares what the shapes
+require ([[#shape-algorithm]]).
 
 <div class=example>
 An [=input shape=] asking for places with a latitude, an optional name, and an address with a postal code.
@@ -787,9 +785,161 @@ If discarding leaves no [=star pattern=] at all, the rule in [[#algorithm-steps]
 produced.
 
 
+# Shape-shape subsumption algorithm # {#shape-algorithm}
+
+This section defines a <dfn export>shape-shape subsumption algorithm</dfn> that determines to what degree data described
+by SHACL shapes satisfies the constraints of other SHACL shapes: for instance, whether the output of one data service fits
+the input of another, or whether the data of a dataset fits a shape that a user provides. Unlike the
+[=query-shape subsumption algorithm=], it compares shapes with shapes directly, so that it takes into account what the
+describing shapes require, such as their minimum and maximum counts, and not only what they declare. Its result is a
+[=subsumption result=] ([[#subsumption-result]]).
+
+## Inputs ## {#shape-algorithm-inputs}
+
+The algorithm accepts the following inputs:
+
+1. the <dfn export>required shapes</dfn>: the SHACL shapes whose constraints the data must satisfy;
+2. the <dfn export>provided shapes</dfn>: the SHACL shapes that describe the data;
+3. for each of these two sets, the shapes in which the `sh:node` references of its shapes, direct or transitive, are
+    resolved; and
+4. optionally, the <dfn export>hierarchy</dfn>: a set of `rdfs:subClassOf` and `rdfs:subPropertyOf` statements that the
+    [=client=] knows of, for instance from a catalog, a shapes graph, or a user's request.
+
+The direction of the comparison follows from the inputs: the provided shapes are compared against the required shapes.
+As in the [=query-shape subsumption algorithm=] ([[#algorithm-inputs]]), a shape without [=shape targets=] applies to no
+node on its own, so the algorithm ignores it as a required or provided shape. A shape reached through `sh:node` takes part
+only where a shape references it, and its targets play no part there, as in [[SHACL]].
+
+## Preliminaries ## {#shape-algorithm-preliminaries}
+
+The algorithm compares [=normalized shapes=] ([[#algorithm-preliminaries]]) without their
+[=implied property constraints=], since it uses the targets of shapes to pair them instead. In the following, <var>R</var>
+is the normalized shape of a required shape, or of a shape that one reaches through `sh:node`, and <var>P</var> that of a
+provided shape, or of a shape that one reaches. A class is a <dfn>subclass</dfn> of another class when they are the same,
+or when the [=hierarchy=] relates them through a chain of `rdfs:subClassOf` statements; a property is a
+<dfn>subproperty</dfn> of another property in the same way, through `rdfs:subPropertyOf`.
+
+- <dfn>corresponds</dfn>: a provided shape corresponds to a required shape when a target of the one and a target of the
+    other are node targets with the same node, class targets whose classes are one a [=subclass=] of the other,
+    subjects-of targets whose properties are one a [=subproperty=] of the other, or objects-of targets whose properties
+    are one a subproperty of the other. Only then do the two shapes describe nodes in common.
+- <dfn>admits no value</dfn>: <var>P</var> admits no value for a predicate <var>p</var> when it forbids <var>p</var>
+    through a [=negative property constraint=], or when it is closed and <var>p</var> is not one of its
+    [=declared predicates=].
+- <dfn>entailed</dfn>: an object constraint of a property constraint of <var>R</var> on a predicate <var>p</var> is
+    entailed by <var>P</var> when <var>P</var> [=admits no value=] for <var>p</var>, or when the property constraint of
+    <var>P</var> on <var>p</var> has an object constraint that implies it:
+    - for a datatype constraint, one with the same datatype;
+    - for a class constraint on a class <var>k</var>, a class constraint on a [=subclass=] of <var>k</var>;
+    - for a numeric bound, a numeric bound in the same direction that is at least as strict, such as `sh:minExclusive 5`
+        for `sh:minInclusive 0`;
+    - for a regular expression, the same regular expression with the same flags; and
+    - for a shape reference to a shape <var>S</var>, a shape reference to a shape whose comparison with <var>S</var>, as a
+        provided shape against a required one, is [=contained=] (step 3 of [[#shape-algorithm-steps]]). Implementations
+        must cache the pairs of shapes being compared, or use an equivalent mechanism, so that cyclic references terminate:
+        a pair reached again while it is being compared counts as contained.
+- the <dfn lt="shape constraint">shape constraints</dfn> of <var>R</var> are its positive [=property constraints=], its
+    [=negative property constraints=], its closedness when it is closed, and its disjunctions. <var>P</var> leaves each of
+    them <dfn>met</dfn>, <dfn>possible</dfn>, <dfn>excluded</dfn>, or none of these:
+    - a positive property constraint with predicate <var>p</var>, minimum count <var>m</var>, and maximum count
+        <var>M</var> is met when the property constraint of <var>P</var> on <var>p</var> has a minimum count of at least
+        <var>m</var>, or <var>m</var> is 0; when <var>P</var> admits no value for <var>p</var>, gives it a maximum count of
+        at most <var>M</var>, or <var>M</var> is ∞; and when <var>P</var> [=entailed|entails=] each of its object constraints. It is
+        excluded when <var>m</var> is at least 1 and <var>P</var> admits no value for <var>p</var>, gives it a maximum
+        count below <var>m</var>, or gives its values another datatype, or numeric bounds that leave no value in common.
+        It is possible when it is neither, and <var>P</var> has a property constraint on <var>p</var>;
+    - a negative property constraint on <var>p</var> is met when <var>P</var> admits no value for <var>p</var>, and
+        excluded when <var>P</var> requires <var>p</var>, with a minimum count of at least 1;
+    - the closedness of <var>R</var> is met when <var>P</var> is closed and each of its declared predicates is a declared
+        predicate of <var>R</var>, and excluded when <var>P</var> requires a predicate that is not a declared predicate of
+        <var>R</var>; and
+    - a disjunction is met when <var>P</var> meets every property constraint of one of its branches, excluded when each
+        branch has a property constraint that <var>P</var> excludes, and possible otherwise.
+
+    A shape constraint that <var>P</var> does not meet is still met when <var>P</var> has a disjunction each branch of
+    which, together with the rest of <var>P</var>, meets it.
+- <dfn>shape contradiction</dfn>: <var>P</var> contradicts <var>R</var> when it forbids, through a negative property
+    constraint, the predicate of a property constraint that <var>R</var> requires with a minimum count of at least 1, or
+    when it excludes a negative property constraint of <var>R</var>. Like a [=negative contradiction=] in the
+    [=query-shape subsumption algorithm=], it establishes that the two shapes have no node in common.
+
+## Logical steps ## {#shape-algorithm-steps}
+
+Given the inputs described in [[#shape-algorithm-inputs]], the algorithm proceeds as follows:
+
+1. **Normalize the shapes.** Each required and provided shape, and each shape it reaches through `sh:node`, resolved among
+    the shapes of its own side, becomes a [=normalized shape=], without implied property constraints. Required and
+    provided shapes without [=shape targets=] are ignored. When no required shape is left, the data is asked for nothing:
+    relevance is undefined, and a client must not assign it a [=subsumption result=].
+2. **Pair the shapes.** For each required shape, the algorithm determines the provided shapes that [=correspond=] to it.
+3. **Compare each pair.** A provided shape <var>P</var> is classified against a corresponding required shape <var>R</var>
+    with the first applicable result:
+    1. [=contained=], if <var>P</var> [=met|meets=] every [=shape constraint=] of <var>R</var>;
+    2. [=rejected=], if <var>P</var> contradicts <var>R</var> ([=shape contradiction=]);
+    3. [=aligned=], if at least one shape constraint of <var>R</var> is [=met=] or [=possible=], and none is [=excluded=];
+    4. [=unaligned=], if at least one shape constraint of <var>R</var> is met or possible, and another is excluded, for
+        instance because <var>P</var> is closed and does not declare a property that <var>R</var> requires;
+    5. [=weakly rejected=], if no shape constraint of <var>R</var> is met, possible, or excluded; or
+    6. [=rejected=], otherwise: a shape constraint of <var>R</var> is excluded, and none is met or possible.
+4. **Aggregate the result.** The result of a required shape is the most favourable result among the provided shapes that
+    correspond to it, and [=weakly rejected=] when none does: nothing is known about the nodes it constrains. The aggregate
+    result is the least favourable result among the required shapes, according to the ordering of [[#subsumption-result]].
+
+The algorithm returns a [=subsumption result=] containing the aggregate result and, for each required shape, its result
+and the provided shape that gave it.
+
+<div class=example>
+A consumer of addresses describes its input with `ex:AddressIn`, the required shape, and a producer describes its output
+with `ex:AddressOut`, the provided shape.
+```turtle
+ex:AddressIn a sh:NodeShape;
+    sh:targetClass ex:Address;
+    sh:property [
+        sh:path ex:streetAddress;
+        sh:datatype xsd:string;
+        sh:minCount 1;
+    ], [
+        sh:path ex:postalCode;
+        sh:minCount 1;
+    ].
+
+ex:AddressOut a sh:NodeShape;
+    sh:targetClass ex:Address;
+    sh:property [
+        sh:path ex:streetAddress;
+        sh:datatype xsd:string;
+        sh:minCount 1;
+    ], [
+        sh:path ex:postalCode;
+        sh:datatype xsd:string;
+    ].
+```
+The two shapes correspond, as they target the same class. `ex:AddressOut` meets the constraint on `ex:streetAddress`, but
+only makes the one on `ex:postalCode` possible, since it declares the property without requiring it, so the result is
+[=aligned=]. The [=query-shape subsumption algorithm=], given `ex:AddressIn` as input shape and `ex:AddressOut` as
+resource shape, would find every triple pattern matched, and classify the input as [=contained=]. Variations of
+`ex:AddressOut` give the other results:
+
+- with `sh:minCount 1` on `ex:postalCode`, it meets every shape constraint: [=contained=];
+- closed and without the property shape on `ex:postalCode`, it excludes that constraint: [=unaligned=];
+- with `sh:not [ sh:path ex:streetAddress; sh:minCount 1 ]` instead of its property shape on `ex:streetAddress`, it
+    contradicts `ex:AddressIn`: [=rejected=]; and
+- with `sh:targetClass ex:Place`, it no longer corresponds to `ex:AddressIn`, which is [=weakly rejected=].
+
+</div>
+
+## Handling constructs outside the profile ## {#shape-out-of-profile}
+
+The algorithm evaluates the constraint profile of [[#algorithm-profile]]. A constraint outside that profile is ignored in a
+provided shape, which only widens the data that the shape admits. In a required shape, it counts as possible but is never
+met or excluded, so that a required shape that has one is never [=contained=].
+
 # Subsumption result # {#subsumption-result}
 
-A <dfn id="subsumption-result-definition" export>subsumption result</dfn> expresses the degree to which a candidate resource's shapes satisfy the input constraints.
+A <dfn id="subsumption-result-definition" export>subsumption result</dfn> expresses the degree to which a candidate resource's shapes satisfy the input constraints or, for the
+[=shape-shape subsumption algorithm=], to which the provided shapes satisfy the required shapes. The meanings below are
+those of the query-shape subsumption algorithm; [[#shape-algorithm-steps]] gives those of the shape-shape subsumption
+algorithm.
 The following result values are ordered from strongest to weakest match:
 
 <table class="def">
@@ -844,6 +994,11 @@ An open shape reached only through
 
 A [=weakly rejected=] result carries no such guarantee, because an open shape that simply does not
 declare a property is not evidence that the property is absent.
+
+The [=shape-shape subsumption algorithm=] gives the same guarantee: a required shape is [=rejected=] only when each
+provided shape that [=corresponds=] to it, of which there is at least one, contradicts it or excludes one of its shape
+constraints without meeting or making possible any other, so that no node of their shared targets that conforms to the
+provided shape conforms to the required shape.
 
 The per-star-pattern details and visit indications are supporting evidence rather than additional relevance degrees. In particular,
 a resource shape may be marked as visitable after a partial binding even when the resource's aggregate result is [=unaligned=].
