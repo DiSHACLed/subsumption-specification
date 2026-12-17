@@ -91,9 +91,7 @@ The DiSHACLed DCAT shape annotation specification [[DISHACLED-SHAPE-ANNOTATION]]
 to discover the datasets and data services of DCAT-AP catalogs that are relevant to a user's constraints: query-shape
 subsumption for a SPARQL query, and shape-shape subsumption for a SHACL shape.
 
-Issue: The reference implementation does not support shape-shape subsumption yet.
-
-The reference implementation of query-shape subsumption is
+The reference implementation of both relations is
 [subsumption-implementation](https://github.com/DiSHACLed/subsumption-implementation).
 
 ## Document Conventions ## {#conventions}
@@ -752,7 +750,9 @@ supported profile.
 
 Note: This specification does not define the use of ShEx [[SHEX-PRIMER]] to describe resource content. The reference implementation
 additionally accepts ShEx shapes and normalizes them to the same [=normalized shape=] representation, but only the SHACL
-fragment listed above is in scope here.
+fragment listed above is in scope here. ShEx has no shape targets: a shape map, outside the schema, selects the nodes that a
+ShEx shape describes. The reference implementation therefore takes a ShEx resource shape to describe any node of the
+resource it is associated with, and does not compare ShEx shapes through shape-shape subsumption.
 
 ### Handling constructs outside the profile ### {#out-of-profile}
 
